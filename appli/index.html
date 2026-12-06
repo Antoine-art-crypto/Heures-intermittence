@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3a1d4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Heures intermittence">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Heures intermittence</title>
+<style>
+@font-face{font-family:Fraunces;font-weight:600;font-display:swap;src:url(fraunces-600.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(inter-400.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500 600;font-display:swap;src:url(inter-600.woff2) format("woff2")}
+/* VOICE  : calme, rassurant, clair — un compagnon, pas une alarme.
+   IDEA   : la feuille de service du régisseur : une page, l'essentiel, le reste rangé.
+   PICTURE: un anneau des 507 h (fait / prévu / incertain hachuré) et le chiffre qui compte.
+   COLOUR : prune de salle (dominante), lilas (support), jaune projecteur (accent) ; blanc / nuit. Angles sobres, peu arrondis.
+   TYPE   : Fraunces pour les titres et le grand chiffre, Inter pour le reste. LAYOUT : une colonne calme, onglets en bas sur mobile. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141020);--ink:light-dark(#1d1430,#eee8f6);--mute:light-dark(#62577a,#a99fbd);
+--plum:light-dark(#3a1d4f,#2a1640);--onplum:#f6f0ff;--lil:light-dark(#d8ccef,#5a4680);--lil2:light-dark(#f3eefb,#1f1830);
+--spot:#f2b631;--onspot:#1d1430;--steel:linear-gradient(180deg,light-dark(#f4f5f6,#4f5358) 0%,light-dark(#dcdfe2,#3a3d42) 60%,light-dark(#cdd1d5,#303338) 100%);--steelb:light-dark(#8f969d,#6c727a);--steelink:light-dark(#1f2328,#f0f2f4);--line:light-dark(#e6e0f0,#2e2642);--card:light-dark(#ffffff,#1a1428);--ok:light-dark(#3a1d4f,#cdb8f2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body:not(.desk) .deskOnly{display:none!important}body.desk .webOnly{display:none!important}
+header .alertb{background:transparent!important;padding:2px 8px 2px 2px;gap:6px;font-weight:700;font-size:14px;min-height:40px}
+#quickSave.dirty::after{content:"";width:8px;height:8px;border-radius:50%;background:#c0392b;margin-left:2px;box-shadow:0 0 0 2px #fff}
+.alertb.none .gold{background:#fff;color:#3a1d4f;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.alertb .gold{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#3a1d4f;background:radial-gradient(circle at 35% 30%,#ffe7a3,#f2b631 58%,#c48a12);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.3)}
+body:not(.detail) details.more,body:not(.detail) .dt{display:none!important}details.more>summary{display:none}
+.zoom .dtl{display:flex;align-items:center;gap:5px;margin-left:8px;font-size:12px;cursor:pointer}.zoom .dtl input{width:16px;height:16px;min-height:0;margin:0;accent-color:#f2b631}
+details.more{border:0;padding:6px 0 0}details.more summary{font-size:14px;font-weight:600;color:var(--mute);min-height:28px}details.more[open] summary{margin-bottom:4px}
+.zoom{display:flex;align-items:center;gap:4px;flex:none;font-size:12px;opacity:.95}.zoom .pill{min-height:34px;padding:2px 10px;font-weight:700}.zoom span{min-width:3.4em;text-align:center}
+.sm{display:none}@media(max-width:600px){.lg{display:none}.sm{display:inline}header.top .row{gap:6px}header.top .pill{font-size:12.5px;padding:4px 10px 4px 14px}}
+.pick{position:relative;display:flex}
+.pick input{border-top-right-radius:0;border-bottom-right-radius:0}
+.pick .pk{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;padding:0 14px;flex:none;color:var(--ink)}
+.pl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:25;background:var(--card);border:1px solid var(--line);border-radius:6px;max-height:300px;overflow:auto;box-shadow:0 12px 30px rgba(20,10,40,.18);color:var(--ink)}
+.pl button{box-shadow:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;border-radius:0;text-align:left;min-height:42px;padding:8px 12px;font-size:15px;background:none}
+.pl button:hover,.pl button:focus-visible{background:var(--lil2)}
+.pl button small{color:var(--mute);white-space:nowrap;font-size:12px}
+.pl .gh{padding:8px 12px 4px;font-size:12px;font-weight:600;color:var(--mute)}
+body.noare .areOnly{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.big{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,34px)}h2{font-size:clamp(22px,3vw,28px);margin-bottom:12px}h3{font-size:18px}
+a{color:inherit}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+header.top{background:var(--plum);color:var(--onplum)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header.top p{margin:2px 0 0;opacity:.8;font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:400;padding:4px 12px;border-radius:6px;background:rgba(255,255,255,.12);color:var(--onplum);border:0!important;box-shadow:none}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
+nav.tabs a{flex:1;max-width:160px;text-align:center;text-decoration:none;font-size:12px;padding:10px 4px 12px;color:var(--mute);min-height:56px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a[aria-current=page]{color:var(--ink);font-weight:600}
+nav.tabs a[aria-current=page] svg{color:var(--spot)}
+@media(min-width:900px){nav.tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}nav.tabs a{flex-direction:row;justify-content:center;font-size:14px;min-height:48px}body{padding-bottom:0}}
+section.view{display:none}section.view.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,4vw,48px);align-items:center}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+.ring{position:relative;max-width:340px;width:100%;margin:0 auto;aspect-ratio:1}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22%}
+.big{font-size:clamp(44px,9vw,64px);white-space:nowrap}
+.mid small{color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin-top:10px;justify-content:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sw.ok{background:var(--ok)}.sw.prev{background:var(--lil)}.sw.inc{background:repeating-linear-gradient(45deg,var(--spot) 0 3px,transparent 3px 6px);outline:1px solid var(--spot)}
+.lead{font-size:18px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--lil2);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:15px;min-height:44px}
+.switch input{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;cursor:pointer;accent-color:var(--ok)}
+.line{border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:10px;align-items:end}
+.line .switch{min-height:44px}
+.line .del{justify-self:end}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:16px;background:var(--lil2);border-radius:4px;display:flex;overflow:hidden}
+.bar .t i{display:block;height:100%}
+.bar .t .ok{background:var(--ok)}.bar .t .prev{background:var(--lil)}.bar .t .inc{background:repeating-linear-gradient(45deg,var(--spot) 0 3px,transparent 3px 6px)}
+.bar span:last-child{text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute)}
+.calm{background:var(--lil2);border-radius:8px;padding:14px 16px;margin:14px 0}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:120px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--spot);outline-offset:2px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:10px 16px;border-radius:4px;border:1px solid var(--steelb);background:var(--steel);color:var(--steelink);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 1px rgba(0,0,0,.12)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:linear-gradient(180deg,#53306b,#3a1d4f);color:#f6f0ff;border-color:#2a1438;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.2)}
+
+button.inc[aria-pressed=true]{background:var(--spot);color:var(--onspot);border-color:var(--spot)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.items{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.it.isinc{border-style:dashed;border-color:var(--spot)}
+.it.isprev{background:var(--lil2)}
+.flashf{outline:3px solid var(--spot);outline-offset:4px;border-radius:8px}
+.it.flash{outline:3px solid var(--spot);outline-offset:2px}
+.it h3{font-family:Inter,sans-serif;font-size:16px;font-weight:600}
+.it .meta{font-size:13px;color:var(--mute)}
+.it .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.it .acts button{min-height:40px;padding:6px 10px;font-size:13px}
+@media(max-width:600px){.it{grid-template-columns:minmax(0,1fr)}.it .acts{justify-content:flex-start}}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--lil2);white-space:nowrap}
+.tag.inc{background:var(--spot);color:var(--onspot)}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px}
+details p,details li{max-width:68ch}
+.scroll{overflow-x:auto}
+dialog{max-height:88vh;overflow:auto;border:0;border-radius:6px;padding:0;max-width:min(560px,94vw);color:var(--ink);background:var(--card);box-shadow:0 20px 60px rgba(20,10,40,.35)}
+dialog::backdrop{background:rgba(29,20,48,.55)}
+dialog .in{padding:22px}
+dialog ul{padding-left:18px}dialog li{margin:6px 0}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:6px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px}
+.toast button{box-shadow:none;background:transparent;min-height:34px;padding:4px 10px;background:transparent;color:inherit;border-color:currentColor}
+.sample{font-size:13px;background:var(--spot);color:var(--onspot);padding:8px max(5vw,16px);display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.sample button{box-shadow:none;background:transparent;min-height:32px;padding:2px 10px;font-size:13px;background:transparent;border-color:var(--onspot);color:var(--onspot)}
+@media(prefers-reduced-motion:no-preference){.ring circle.seg{transition:stroke-dasharray .6s ease}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top band" style="padding-block:18px">
+  <div class="wrap">
+    <div style="flex:1 1 100%;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div><h1>Heures intermittence</h1><p>Simulateur indicatif · annexes 8 et 10</p></div>
+      <div class="zoom" role="group" aria-label="Taille de l'affichage">
+        <button type="button" class="pill" id="zMinus" aria-label="Réduire la taille">A−</button><span id="zVal" aria-live="polite">100 %</span><button type="button" class="pill" id="zPlus" aria-label="Agrandir la taille">A+</button><label class="dtl"><input type="checkbox" id="dtlChk"> <span class="lg">Infos détaillées</span><span class="sm">Détails</span></label>
+      </div>
+    </div>
+    <div class="row">
+      <button class="pill alertb" id="alertBtn" type="button" aria-label="Points à vérifier"><span class="gold">!</span><span id="alertN"></span></button>
+      <button class="pill" id="quickSave" type="button" style="min-height:40px;background:var(--spot);color:#1d1430;font-weight:600"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Sauvegarder</button>
+      <button class="pill" id="daBtn" type="button" style="min-height:40px"><span class="lg">Date anniversaire :</span><span class="sm">Anniv. :</span> <span id="daTxt"></span></button>
+      <button class="pill" id="supportBtn" type="button" style="border:0;min-height:40px">Soutenir</button>
+      <button class="pill" id="helpBtn" type="button" style="border:0;min-height:40px">Mode d'emploi</button>
+      <button class="pill" id="infoBtn" type="button" style="border:0;min-height:40px">ⓘ Avertissement</button>
+    </div>
+  </div>
+</header>
+<div class="sample" id="installBar" hidden style="background:#fff3cd"><b>Appli à ajouter à l'écran d'accueil</b> (téléphone) ou à installer (ordinateur) : données mieux protégées, ouverture sans navigateur, hors connexion. <button type="button" class="main" id="installBtn">Ajouter</button> <button type="button" id="installLater">Plus tard</button></div>
+<div class="sample" id="restoreBar" hidden>Appli installée, aucune saisie. Sauvegarde faite dans le navigateur ? <label class="btnlike" style="display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid currentColor;border-radius:4px"><input type="file" id="rbFile" accept=".json,application/json" hidden>Restaurer un fichier</label> <button type="button" id="rbNo">Non, commencer</button></div>
+<div class="sample" id="privBar" hidden style="background:#fff3cd"><b>Navigation privée détectée</b> : les saisies seront effacées à la fermeture de l'onglet. Utiliser une fenêtre normale, ou sauvegarder avant de fermer. <button type="button" id="privOk">Compris</button></div>
+<div class="sample" id="sampleBar" hidden>Données d'exemple. <button type="button" id="clearSample">Effacer et commencer</button></div>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#resume" data-v="resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>Résumé</a>
+  <a href="#contrats" data-v="contrats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Saisie</a>
+  <a href="#mois" data-v="mois" class="areOnly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h16M7 15V9M12 15V6M17 15v-4"/></svg>Chaque mois</a>
+  <a href="#avenir" data-v="avenir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>À venir</a>
+  <a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Réglages</a>
+  <a href="#reperes" data-v="reperes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg>Infos & ressources</a>
+</nav>
+
+<main>
+<!-- RÉSUMÉ -->
+<section class="view band" id="v-resume"><div class="wrap">
+  <div class="hero">
+    <div>
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="none"/><rect width="3" height="6" fill="#f2b631"/></pattern></defs>
+          <circle cx="100" cy="100" r="84" fill="none" stroke="var(--lil2)" stroke-width="18"/>
+          <circle class="seg" id="sOk" cx="100" cy="100" r="84" fill="none" stroke="var(--ok)" stroke-width="18" transform="rotate(-90 100 100)" stroke-dasharray="0 999"/>
+          <circle class="seg" id="sPrev" cx="100" cy="100" r="84" fill="none" stroke="var(--lil)" stroke-width="18" transform="rotate(-90 100 100)" stroke-dasharray="0 999"/>
+          <circle class="seg" id="sInc" cx="100" cy="100" r="84" fill="none" stroke="url(#hatch)" stroke-width="18" transform="rotate(-90 100 100)" stroke-dasharray="0 999"/>
+        </svg>
+        <div class="mid"><small>sur 507 h</small><div class="big" id="bigH">0 h</div><small id="bigSub"></small></div>
+      </div>
+      <div class="legend"><span><i class="sw ok"></i>Fait</span><span id="lgPrev"><i class="sw prev"></i>Prévu</span><span><i class="sw inc"></i>Incertain</span></div>
+    </div>
+    <div>
+      <p class="lead" id="headline"></p>
+      <label class="switch"><input type="checkbox" id="showPrev"> Afficher les heures prévues</label>
+      <label class="switch"><input type="checkbox" id="withInc"> Compter les heures incertaines</label>
+      <div class="kpis">
+        <div class="kpi"><b id="kSure"></b><span id="kSureL"></span></div>
+        <div class="kpi"><b id="kAll"></b><span id="kAllL"></span></div>
+        <div class="kpi"><b id="kLeft"></b><span id="kLeftL">à trouver</span></div>
+        <div class="kpi"><b id="kDays"></b><span id="kDaysL">avant la date anniversaire</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:22px">
+    <div class="card areOnly">
+      <h3 id="ajTitle">Prochaine allocation (estimation)</h3>
+      <div id="ajBox"></div>
+    </div>
+    <div class="card">
+      <h3>Nature des heures sur la période</h3>
+      <div id="natBox"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>L'année, mois par mois</h3>
+    <p class="note" id="perLabel"></p>
+    <div class="bars" id="yearBars"></div>
+  </div>
+</div></section>
+
+<!-- SAISIE -->
+<section class="view band" id="v-contrats"><div class="wrap">
+  <h2 id="formTitle">Saisie</h2>
+  <div class="row" style="gap:6px 20px;margin-bottom:12px">
+    <label class="switch"><input type="checkbox" id="cMois"> Par mois</label>
+    <label class="switch"><input type="checkbox" id="cContrat"> Par contrat</label>
+  </div>
+
+  <form class="card" id="monthForm" style="display:grid;gap:12px;margin-bottom:14px">
+    <h3 style="margin:0">Mois</h3>
+    <div class="f" style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);max-width:320px">Mois concerné<div class="row" style="gap:8px;flex-wrap:nowrap"><select id="mMo" aria-label="Mois"></select><select id="mYr" aria-label="Année"></select></div><input type="hidden" id="mMonth"></div>
+    <div id="mLines" style="display:grid;gap:10px"></div>
+    <div class="row">
+      <button type="button" id="mAdd">+ Ajouter une ligne</button>
+      <span class="note" id="mHint"></span>
+      <span style="flex:1"></span>
+      <button class="main" type="submit">Enregistrer le mois</button>
+    </div>
+  </form>
+
+  <form class="add card" id="addForm" hidden style="margin-bottom:14px">
+    <h3 style="grid-column:1/-1;margin:0">Contrat</h3>
+    <label class="f">Date (ou fin de contrat)<input type="date" id="fDate" required></label>
+    <label class="f">Nature
+      <select id="fType">
+        <option value="travail">Contrat de travail</option>
+        <option value="assim">Maternité, adoption, ALD hors contrat (jours, 5 h/jour)</option>
+        <option value="at">Accident du travail prolongé après contrat (jours, 5 h/jour)</option>
+        <option value="neutre">Maladie entre deux contrats, congé paternité (jours : période allongée, sans heures)</option>
+        <option value="horsSpec">Salaire hors spectacle, autre régime (franchise salaires seulement)</option>
+        <option value="suspension">Arrêt pendant un contrat (jours)</option>
+        <option value="formation">Formation suivie (heures)</option>
+        <option value="enseignement">Heures d'enseignement</option>
+      </select></label>
+    <div class="f" style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">Métier<div class="pick"><input id="fMet" placeholder="Taper ou choisir un métier" autocomplete="off" maxlength="120"><button type="button" class="pk" aria-label="Voir toute la liste des métiers">▾</button><div class="pl" hidden></div></div></div>
+    <label class="f">Annexe<span class="note" id="fAnnWarn" style="color:var(--ink);order:3"></span><select id="fAnn"><option value="10">Annexe 10 — artiste</option><option value="8">Annexe 8 — technique</option></select></label>
+    <label class="f wk">Cachets<input type="number" id="fCach" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    <label class="f wk">Services<input type="number" id="fServ" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+    <label class="f wk">Heures par service<input type="number" id="fHps" min="0.5" step="0.5" inputmode="decimal"></label>
+    <label class="f wk">Heures<input type="number" id="fHeu" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
+    <label class="f wk">Nombre total d'heures (calculé)<input type="text" id="fTot" readonly tabindex="-1" placeholder="0 h" style="background:var(--lil2)"></label>
+    <label class="f" id="qtyWrap" hidden><span id="qLabel">Nombre de jours</span><input type="number" id="fQty" min="0" step="0.5" inputmode="decimal"></label>
+    <label class="f areOnly">Salaire brut total du contrat (€)<input type="number" id="fSal" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f">Employeur / projet<input type="text" id="fEmp" maxlength="80"></label>
+    <div class="row" style="grid-column:1/-1">
+      <label class="switch"><input type="checkbox" id="fInc"> Incertain</label>
+      <span class="note" id="fHint"></span>
+      <span style="flex:1"></span>
+      <button type="button" id="fCancel" hidden>Annuler</button>
+      <button class="main" type="submit" id="fSubmit">Ajouter</button>
+    </div>
+  </form>
+
+  <div class="row" style="margin:18px 0 10px;justify-content:space-between">
+    <h2 style="margin:0">Historique</h2>
+    <span style="flex:1"></span>
+    <button type="button" class="xlsBtn">Excel</button><button type="button" class="docBtn">Word</button>
+    <select id="filter" style="width:auto"><option value="all">Tout</option><option value="win">Période en cours</option><option value="inc">Incertains</option><option value="prev">À venir</option></select>
+  </div>
+  <ul class="items" id="list"></ul>
+</div></section>
+
+<!-- MOIS -->
+<section class="view band areOnly" id="v-mois"><div class="wrap">
+  <h2>Versements estimés</h2>
+  <p class="lead" id="moisLead"></p>
+  <div class="card scroll"><table class="stack" id="moisTable"></table></div>
+  <details class="more" style="margin-top:12px"><summary>Plus d'informations</summary><div class="calm note" id="moisNote"></div></details>
+</div></section>
+
+<!-- À VENIR -->
+<section class="view band" id="v-avenir"><div class="wrap">
+  <h2>Programme</h2>
+  <p class="lead" id="avLead"></p>
+  <div id="avList"></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Note</h3>
+    <p class="note">Stockée sur cet appareil uniquement</p>
+    <textarea id="memo" aria-label="Note"></textarea>
+  </div>
+</div></section>
+
+<!-- MESSAGES -->
+<section class="view band" id="v-messages"><div class="wrap">
+  <h2>Points à vérifier</h2>
+  <p class="note">Repérages automatiques : valeurs inhabituelles, possibles fautes de frappe.</p>
+  <ul class="items" id="msgList"></ul>
+  <details style="margin-top:14px" id="msgIgnWrap"><summary>Points ignorés</summary><ul class="items" id="msgIgn" style="margin-top:8px"></ul></details>
+</div></section>
+
+<!-- REPÈRES -->
+<section class="view band" id="v-reperes"><div class="wrap">
+  <h1 style="font-size:clamp(24px,3.4vw,30px);margin-bottom:18px">Informations & ressources</h1>
+  <h2>Aide et ressources</h2>
+  <p class="note">Vérifié le 2 décembre 2026 sur les sites officiels.</p>
+  <div class="grid2" id="ress"></div>
+
+  <h2 style="margin-top:32px">Comparer avec une notification</h2>
+  <div class="card" id="cmpCard">
+    <p class="note" style="margin-top:0">Pour vérifier le calcul de l'appli : reprendre les chiffres d'une notification de droits France Travail.</p>
+    <div class="add" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px">
+      <label class="f">Annexe<select id="cAnn"><option value="10">Annexe 10 — artiste</option><option value="8">Annexe 8 — technique</option></select></label>
+      <label class="f">Salaire de référence (€)<input type="number" id="cSR" min="0" step="0.01" inputmode="decimal"></label>
+      <label class="f">Nombre d'heures retenues<input type="number" id="cNHT" min="0" step="0.5" inputmode="decimal"></label>
+      <label class="f">Allocation journalière notifiée (€, brut)<input type="number" id="cAJ" min="0" step="0.01" inputmode="decimal"></label>
+    </div>
+    <div id="cRes" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="cCopy">Copier ce cas (anonyme)</button></div>
+    <p class="note dt">Le texte copié contient seulement l'annexe, les montants, les heures et l'écart : aucun nom. À coller dans un e-mail pour signaler un écart.</p>
+  </div>
+
+  <h2 style="margin-top:32px">Métiers et annexes</h2>
+  <details class="card" style="padding:12px 16px"><summary>Voir la liste des métiers</summary>
+    <p class="note"><b>Vérifiée le 2 décembre 2026</b> sur les textes officiels (Code du travail, art. L7121-2 ; annexe 8, listes 6 et 7, convention du 15 novembre 2024). Liste indicative. L'annexe dépend aussi du secteur de l'employeur (convention collective) ; l'attestation employeur mensuelle (AEM) fait foi. Cinéma, audiovisuel, radio, télévision, prestations techniques, animation : listes propres à chaque secteur, dans la notice France Travail.</p>
+    <div id="metList"></div>
+    <p class="note">Sources : <a href="https://code.travail.gouv.fr/code-du-travail/l7121-2" target="_blank" rel="noopener noreferrer">Code du travail, art. L7121-2 (artistes, annexe 10)</a> · <a href="https://www.francetravail.fr/files/live/sites/PE/files/masters/spectacle/les-notices-reglementaires/Notice%20-%20Liste%20Annexe%208.pdf" target="_blank" rel="noopener noreferrer">France Travail, notice « Annexe 8 — liste des emplois et des secteurs d'activités »</a> · <a href="https://www.francetravail.fr/spectacle/mes-contacts-spectacle/en-pratique-2/les-emplois-douvriers-et-technic.html" target="_blank" rel="noopener noreferrer">France Travail, emplois d'ouvriers et techniciens de l'annexe 8</a> · <a href="https://www.unedic.org/la-reglementation/conventions-d-assurance-chomage/annexe-8-au-reglement-general-annexe-a-la-convention-du-15-novembre-2024" target="_blank" rel="noopener noreferrer">Unédic, annexe 8 (convention du 15 novembre 2024)</a></p>
+  </details>
+
+  <h2 style="margin-top:32px">Fin de droits : les dispositifs</h2>
+  <p class="note">Si les 507 h ne sont pas atteintes, ou si le droit s'arrête. Interlocuteur : conseiller spectacle France Travail (3949).</p>
+  <div id="fin"></div>
+
+  <h2 style="margin-top:32px">Règles, en bref</h2>
+  <p class="note">Résumés simplifiés. Seuls les textes officiels et France Travail font foi.</p>
+  <div id="fiches"></div>
+  <div class="row" style="margin-top:22px"><button type="button" id="supportBtn2">Soutenir le projet</button></div>
+</div></section>
+
+<!-- RÉGLAGES -->
+<section class="view band" id="v-reglages"><div class="wrap">
+  <h2>Situation</h2>
+  <form class="add card" id="profForm" onsubmit="return false">
+    <label class="f">Date anniversaire<input type="date" id="pDa"></label>
+    <p class="note" style="grid-column:1/-1;margin:0">Date de fin du droit en cours (notification France Travail). Vide si pas encore indemnisé·e : période = 12 mois avant la dernière saisie.</p>
+    <label class="f areOnly">Annexe pour l'estimation<select id="pAnn"><option value="auto">Automatique (annexe la plus utilisée)</option><option value="10">Annexe 10 — artiste</option><option value="8">Annexe 8 — technique</option></select></label>
+    <div class="f" style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">Métier habituel<div class="pick"><input id="pMet" placeholder="Taper ou choisir un métier" autocomplete="off" maxlength="120"><button type="button" class="pk" aria-label="Voir toute la liste des métiers">▾</button><div class="pl" hidden></div></div><span id="pMetRes" class="note" style="margin-top:4px"></span></div>
+    <label class="f">Durée d'un service par défaut (h)<input type="number" id="pHps" min="0" step="0.5"></label>
+    <label class="switch" style="grid-column:1/-1"><input type="checkbox" id="p50"> Plafond d'heures d'enseignement : 120 h (50 ans ou +)</label>
+  </form>
+
+  <p class="note" style="margin-top:8px">Liste des métiers et sources : onglet Informations & ressources.</p>
+
+  <h2 style="margin-top:28px" class="areOnly">Allocation</h2>
+  <div class="card areOnly" id="indemCard">
+    <label class="switch"><input type="checkbox" id="pIndem"> Déjà intermittent·e indemnisé·e</label>
+    <div id="indemBox" style="display:grid;gap:12px;margin-top:8px">
+      <label class="f">Annexe du droit en cours (notification)<select id="pAnnDroit"><option value="">Non précisée</option><option value="10">Annexe 10 — artiste</option><option value="8">Annexe 8 — technique</option></select></label>
+      <div class="row" style="gap:6px 20px">
+        <label class="switch"><input type="radio" name="ajMode" value="jour" id="pModeJ"> Taux journalier connu</label>
+        <label class="switch"><input type="radio" name="ajMode" value="mois" id="pModeM"> Montant mensuel brut connu</label>
+        <label class="switch"><input type="radio" name="ajMode" value="net" id="pModeN"> Montant reçu sur le compte (net)</label>
+      </div>
+      <label class="f" id="wAj">Allocation journalière brute (€)<input type="number" id="pAj" min="0" step="0.01" inputmode="decimal" placeholder="Voir la notification de droits"></label>
+      <div class="add" id="wMon" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px">
+        <label class="f">Montant brut versé pour un mois (€)<input type="number" id="pMon" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="f">Nombre de jours payés ce mois-là<input type="number" id="pJours" min="1" max="31" step="1" inputmode="numeric"></label>
+      </div>
+      <div class="add" id="wNet" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px">
+        <label class="f">Montant net reçu pour un mois (€)<input type="number" id="pNet" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="f">Nombre de jours payés ce mois-là<input type="number" id="pJoursN" min="1" max="31" step="1" inputmode="numeric"></label>
+      </div>
+      <p id="pAjRes" style="margin:0"></p>
+      <label class="f">CSG sur l'allocation (voir relevé France Travail)<select id="pCsg"><option value="normal">Taux normal (6,2 %)</option><option value="reduit">Taux réduit (3,8 %)</option><option value="exo">Exonéré</option></select></label>
+      <label class="switch"><input type="checkbox" id="pValid"> Taux vérifié sur la notification de droits ou le relevé France Travail</label>
+      <p class="note dt" style="margin:0">Montant mensuel : taux journalier = montant ÷ jours payés. Un mois sans travail compte en général 30 ou 31 jours payés. Montant net : le brut est recalculé en ajoutant la retraite complémentaire et la CSG/CRDS (pas de CSG/CRDS sous 61 € par jour).</p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:28px">Options</h2>
+  <div class="card">
+    <label class="switch"><input type="checkbox" id="oMois"> Saisie par mois</label>
+    <label class="switch"><input type="checkbox" id="oContrat"> Saisie par contrat</label>
+    <label class="switch"><input type="checkbox" id="oAre"> Calcul de l'allocation (ARE)</label>
+    <p class="note" style="margin:0 0 6px 54px">Décoché : suivi des heures uniquement, sans salaires ni montants.</p>
+    <label class="switch"><input type="checkbox" id="pWarn"> Avertissement à chaque ouverture</label>
+    <div class="webOnly"><label class="switch"><input type="checkbox" id="pAuto"> Sauvegarde automatique</label>
+    <p class="note" style="margin:0 0 6px 30px">Cochée : copie de toutes les saisies à chaque fermeture de l'appli, pour retrouver la dernière version après une erreur ; fichier proposé tous les 15 jours. Décochée : rappel à chaque fermeture pour sauvegarder la session.</p>
+    </div><p class="note dt webOnly" style="margin:0 0 6px 30px">La copie interne reste dans ce navigateur : elle disparaît si le navigateur est vidé. Seul le fichier enregistré protège vraiment les saisies. Un navigateur ne permet pas d'enregistrer un fichier sans un clic.</p>
+  </div>
+
+  <h2 style="margin-top:28px">Données</h2>
+  <div class="card">
+    <div class="webOnly"><p style="margin-top:0">Les données sont enregistrées <b>uniquement dans ce navigateur, sur cet appareil</b>. Rien n'est envoyé sur internet.</p>
+    <p class="calm" style="margin:10px 0"><b>Vider le navigateur (cookies, données de sites) supprime les données.</b> Sauvegarde en fichier recommandée.</p></div>
+    <div class="deskOnly"><p style="margin-top:0">Enregistrement automatique à chaque modification, sur cet ordinateur uniquement. Rien n'est envoyé sur internet.</p>
+    <p style="margin:6px 0">Dossier : <b>Documents › Heures intermittence</b><br>Fichier : <b>sauvegarde-heures-intermittence.json</b> · copies datées : sous-dossier <b>Copies</b> (10 dernières).</p>
+    <p id="deskInfo" style="margin:6px 0"></p>
+    <div class="row"><button type="button" class="main" id="bDeskOpen">Ouvrir le dossier</button></div>
+    <p class="note dt">Exports (Excel, Word, sauvegarde) : enregistrés dans le même dossier. Deuxième copie automatique possible : sauvegarde du dossier Documents par OneDrive, Google Drive ou Dropbox.</p></div>
+    <h3 style="margin-top:16px" class="webOnly">Sauvegarde rapide</h3>
+    <p id="snapInfo" class="webOnly" style="margin:6px 0"></p>
+    <div class="row">
+      <button type="button" class="main" id="bSave">Sauvegarder maintenant</button>
+      <button type="button" id="bSnapRestore">Restaurer cette sauvegarde</button>
+      <button type="button" id="bSnapDel">Supprimer la sauvegarde</button>
+    </div>
+    <details class="more"><summary>Plus d'informations</summary><p class="note">Enregistre un fichier sur l'appareil, plus une copie interne. La copie interne disparaît si le navigateur est vidé ; le fichier reste dans les téléchargements.</p></details>
+    <div class="webOnly"><h3 style="margin-top:16px">Écran d'accueil</h3>
+    <p id="instInfo" style="margin:6px 0"></p>
+    <div class="row"><button type="button" class="main" id="bInstall">Ajouter à l'écran d'accueil</button></div></div>
+    <p class="note dt webOnly">Appli installée : stockage protégé de l'effacement automatique (Safari efface après 7 jours sans visite les données des sites non installés), ouverture en plein écran, fonctionnement hors connexion. iPhone et iPad : l'appli ajoutée à l'écran d'accueil a son propre stockage, séparé de Safari. <b>Sauvegarder d'abord en fichier</b>, puis restaurer ce fichier au premier lancement depuis l'icône.</p>
+    <div id="linkBox" hidden>
+    <h3 style="margin-top:16px">Fichier de sauvegarde lié</h3>
+    <p id="linkInfo" style="margin:6px 0"></p>
+    <div class="row"><button type="button" class="main" id="bLink">Choisir le fichier de sauvegarde</button><button type="button" class="main" id="bRelink" hidden>Reprendre l'enregistrement dans le fichier</button><button type="button" id="bUnlink" hidden>Délier le fichier</button></div>
+    <p class="note">Chrome et Edge sur ordinateur. Chaque modification est enregistrée dans ce fichier, sans clic. Fichier placé dans un dossier iCloud Drive, Google Drive, OneDrive ou Dropbox : deuxième copie automatique.</p>
+    </div>
+    <h3 style="margin-top:16px">Envoyer par e-mail</h3>
+    <label class="f">Adresse e-mail<input type="email" id="pMail" placeholder="nom@exemple.fr" autocomplete="email" maxlength="120"></label>
+    <label class="switch"><input type="checkbox" id="pPwd"> Protéger le fichier par un mot de passe</label>
+    <div class="row" style="margin-top:8px"><button type="button" class="main" id="bMail">Envoyer la sauvegarde par e-mail</button></div>
+    <p class="note">Adresse conservée uniquement sur cet appareil. Envoi depuis la messagerie de l'appareil : rien ne passe par un serveur de l'appli.</p>
+    <p class="calm" id="pwdNote" hidden style="margin:8px 0"><b>Mot de passe oublié = sauvegarde illisible.</b> Aucune récupération possible.</p>
+    <p class="note dt">Mot de passe : chiffrement AES-256 (clé dérivée par PBKDF2, 600 000 itérations), réalisé dans l'appareil. Le fichier protégé se restaure ici même, avec le mot de passe.</p>
+
+    <h3 style="margin-top:16px">Heures en tableau</h3>
+    <div class="row"><button type="button" class="xlsBtn">Exporter en Excel (.xlsx)</button><button type="button" class="docBtn">Exporter en Word (.docx)</button></div>
+    <p class="note dt">Excel : lisible avec Excel, Numbers, LibreOffice (saisies, résumé, barème). Word : document à imprimer ou à envoyer, lisible avec Word, Pages, LibreOffice.</p>
+
+    <h3 style="margin-top:16px">Restaurer depuis un fichier</h3>
+    <div class="row">
+      <input type="file" id="bFile" accept=".json,application/json" style="width:auto">
+      <button type="button" id="bCopy">Copier la sauvegarde (texte)</button>
+    </div>
+    <details><summary>Restaurer à partir d'un texte collé</summary>
+      <textarea id="pasteArea" placeholder="Texte de la sauvegarde"></textarea>
+      <button type="button" id="bPaste" style="margin-top:8px">Restaurer</button>
+    </details>
+  </div>
+
+  <h2 style="margin-top:28px" id="effacer">Effacer les données</h2>
+  <div class="card">
+    <p style="margin-top:0">Supprime de cet appareil : saisies, note, réglages, sauvegarde interne. Double confirmation.</p>
+    <button type="button" id="bWipe" style="border-color:var(--ink);font-weight:600">Tout effacer de cet appareil…</button>
+  </div>
+
+  <h2 style="margin-top:28px">Barème</h2>
+  <div class="card">
+    <p style="margin-top:0" id="barDate"></p>
+    <div class="calm" id="barPending" hidden></div>
+    <div class="row">
+      <button type="button" id="bCheckBar">Vérifier les mises à jour</button>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px"><span>Importer un fichier barème</span><input type="file" id="bBarFile" accept=".json,application/json" style="width:auto"></label>
+      <button type="button" id="bBarExport">Exporter le barème</button>
+    </div>
+
+    <label class="switch"><input type="checkbox" id="pHermit"> Mode ermite : aucune réception à distance</label>
+    <details class="more"><summary>Plus d'informations</summary><p class="note">Barème : chiffres officiels utilisés pour les calculs (SMIC, allocation minimale, plafonds…).</p><p class="note" id="hermitNote"></p></details>
+    <details><summary>Réglage manuel (avancé)</summary>
+      <p class="note">Uniquement si un chiffre officiel a changé. Après modification manuelle : plus de mise à jour automatique sans confirmation.</p>
+      <form class="add" id="parForm" onsubmit="return false"></form>
+      <div class="row" style="margin-top:10px"><button type="button" id="bResetPar">Revenir au barème officiel</button></div>
+    </details>
+  </div>
+</div></section>
+</main>
+
+<dialog id="warn"><div class="in">
+  <h2>Avertissement</h2>
+  <ul>
+    <li><b>Simulateur.</b> Montants estimés, sans valeur de décision. Seule la notification de droits de France Travail fait foi.</li>
+    <li><b>Barème au <span id="wDate"></span>.</b> Mis à jour régulièrement ; erreur possible. En cas de doute : espace France Travail.</li>
+    <li class="deskOnly"><b>Données stockées sur cet ordinateur uniquement.</b> Aucun envoi. Enregistrement automatique à chaque modification dans <b>Documents › Heures intermittence</b>, avec 10 copies datées. Dossier à inclure dans la sauvegarde de l'ordinateur (OneDrive, disque externe…) : protection en cas de panne, de vol ou de changement d'ordinateur. Ordinateur partagé : session Windows personnelle recommandée.</li>
+    <li class="webOnly"><b>Données stockées sur cet appareil uniquement.</b> Aucun envoi. <b>Perte définitive</b> en cas de :
+      <ul style="margin-top:4px">
+        <li><b>effacement des « cookies et données de sites »</b> (ou « données de navigation ») du navigateur ; selon le navigateur, effacer l'historique peut suffire ;</li>
+        <li><b>navigation privée</b> : effacement à la fermeture de l'onglet ;</li>
+        <li><b>désinstallation ou réinitialisation</b> du navigateur ou du téléphone, changement d'appareil ;</li>
+        <li>iPhone et iPad (Safari) : 7 jours sans ouverture, si l'appli n'est pas ajoutée à l'écran d'accueil.</li>
+      </ul>
+      <b>Ajout à l'écran d'accueil fortement recommandé</b> sur téléphone (installation sur ordinateur). <button type="button" id="warnInstall" style="margin-top:6px">Ajouter à l'écran d'accueil</button><br>
+      <b>Sauvegarde régulière</b> : bouton « Sauvegarder » en haut. Appareil partagé : effacer les données après usage.</li>
+  </ul>
+
+  <label class="switch"><input type="checkbox" id="warnHide"> Ne plus afficher à l'ouverture</label>
+  <p class="note" style="margin-top:0">Réactivable dans Réglages. Toujours consultable via « Avertissement » en haut.</p>
+  <button class="main" type="button" id="warnOk" style="width:100%">Compris</button>
+</div></dialog>
+
+<dialog id="help"><div class="in">
+  <h2>Mode d'emploi</h2>
+  <h3 style="margin-top:12px">Au premier lancement</h3>
+  <ol style="padding-left:20px;margin:6px 0">
+    <li>Bandeau jaune « Données d'exemple » : <b>Effacer et commencer</b>.</li>
+    <li><b>Réglages</b> : date anniversaire, métier habituel<span class="areOnly">, allocation actuelle (taux journalier, montant mensuel brut ou montant reçu sur le compte)</span>.</li>
+    <li><b>Saisie</b> : les heures déjà faites, puis les heures à venir.</li>
+    <li><b>Sauvegarder</b>, en haut.</li>
+  </ol>
+  <h3 style="margin-top:14px">Ensuite</h3>
+  <p style="margin:6px 0">À la fin de chaque mois : saisie du mois écoulé. Sauvegarde tous les 15 jours (rappel automatique).</p>
+  <h3 style="margin-top:14px">Les onglets</h3>
+  <ul style="padding-left:20px;margin:6px 0">
+    <li><b>Résumé</b> : heures sur les 507, heures restantes, jours avant la date anniversaire<span class="areOnly">, allocation actuelle et prochain droit</span>.</li>
+    <li><b>Saisie</b> : ajout des heures, par mois ou par contrat (cases à cocher), et historique. Bouton « Incertain » pour un contrat pas sûr.</li>
+    <li class="areOnly"><b>Chaque mois</b> : versements estimés des 6 prochains mois.</li>
+    <li><b>À venir</b> : contrats prévus, mois par mois, et note libre.</li>
+    <li><b>Réglages</b> : situation, allocation, options, sauvegarde, export Excel ou Word, barème.</li>
+    <li><b>Infos & ressources</b> : aide, contacts, syndicats, liste des métiers, règles en bref, comparaison avec une notification.</li>
+  </ul>
+  <h3 style="margin-top:14px">Dans le bandeau</h3>
+  <ul style="padding-left:20px;margin:6px 0">
+    <li><b>!</b> (rond doré) : points à vérifier, ou sauvegarde à faire.</li>
+    <li><b>Date anniversaire</b> : accès direct au réglage.</li>
+    <li><b>A− / A+</b> : taille de l'affichage. <b>Infos détaillées</b> : explications complètes.</li>
+    <li><b>Soutenir</b>, <b>Avertissement</b> : don, urgence intermittence ; conditions d'utilisation et données.</li>
+  </ul>
+  <button class="main" type="button" id="helpOk" style="width:100%;margin-top:12px">Fermer</button>
+</div></dialog>
+
+<dialog id="sDlg"><div class="in">
+  <div id="soutien">
+    <h2>Soutenir</h2>
+    <p class="note" style="margin-top:4px">Appli gratuite, sans publicité.</p>
+    <div class="row" style="margin:10px 0"><a id="sLink" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:6px;background:var(--plum);color:var(--onplum);text-decoration:none;font-weight:600" target="_blank" rel="noopener noreferrer" hidden>Faire un don</a></div>
+    <div id="sRib" class="calm" hidden></div>
+    <p class="note" id="sNone" hidden>Coordonnées de don : bientôt disponibles.</p>
+
+    <h3 style="margin-top:18px">Urgence intermittence</h3>
+    <p style="margin:6px 0">Les dons financent aussi de vrais contrats rémunérés (production, administration, diffusion…) pour l'appli ou une association du spectacle vivant, proposés en priorité aux intermittent·es en difficulté : grossesse, début de carrière, approche de la retraite.</p>
+    <p class="note" style="margin:6px 0">Travail réel, déclaré et payé. Situation personnelle : déclarée librement, sans justificatif conservé.</p>
+    <p id="sMail" style="margin:6px 0"></p>
+
+    <h3 style="margin-top:18px">Travail sur l'appli</h3>
+    <div class="kpis" id="sKpis"></div>
+    <div id="sBar"></div>
+    <p class="note" id="sMaj"></p>
+  </div>
+  <button type="button" id="sClose" style="width:100%;margin-top:12px">Fermer</button>
+</div></dialog>
+
+<dialog id="ask"><div class="in">
+  <h2 id="askT"></h2>
+  <div id="askP"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="askNo" autofocus>Non</button><button type="button" class="main" id="askYes">Oui</button></div>
+</div></dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastUndo">Annuler</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>

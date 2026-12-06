@@ -1,0 +1,19 @@
+{
+  "version": "2026-12-06",
+  "libelle": "6 décembre 2026 (SMIC du 1er décembre)",
+  "valeurs": {
+    "ajMin": 31.96,
+    "floor8": 38,
+    "floor10": 44,
+    "ajMax": 181.18,
+    "pmss": 4005,
+    "smicH": 12.51,
+    "smicM": 1897.35,
+    "smicJ": 62.55,
+    "retraite": 0.0093,
+    "csg": 0.062,
+    "crds": 0.005,
+    "csgReduit": 0.038,
+    "seuilCsg": 62
+  }
+}
