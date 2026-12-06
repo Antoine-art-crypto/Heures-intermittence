@@ -1,6 +1,6 @@
 [package]
 name = "heures-intermittence"
-version = "1.1.0"
+version = "1.1.1"
 description = "Heures intermittence — suivi des 507 heures et estimation de l'ARE"
 edition = "2021"
 
