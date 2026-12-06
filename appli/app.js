@@ -218,7 +218,7 @@ function setQtyLabel(){const t=$("fType").value,w=t==="travail";
   $("fHint").innerHTML=w?HINT_TOT:({horsSpec:"Pas d'heures pour les 507 h. Salaire brut pris en compte seulement pour la franchise salaires (toutes rémunérations, tous régimes)",at:"Compté 5 h par jour",neutre:"Aucune heure : la période de 12 mois est allongée de ces jours",assim:"Compté 5 h par jour, salaire de référence ajusté",suspension:"Compté 5 h par jour",formation:"Jusqu'à 338 h",enseignement:"Jusqu'à 70 h (120 h à 50 ans et plus)"}[t]||"")}
 ["fCach","fServ","fHps","fHeu"].forEach(id=>$(id).addEventListener("input",()=>{$("fTot").value=hh(autoTot())}));
 
-function resetForm(){editing=null;totManual=false;$("addForm").reset();$("fMet").closest(".pick")._last="";$("fTot").value="";$("fAnn").value=st.profile.annexeDef||"10";$("fHps").value=st.profile.hps||4;$("fDate").value=TODAY;$("fInc").checked=false;$("fSubmit").textContent="Ajouter";$("formTitle").textContent="Saisie";$("fCancel").hidden=true;setQtyLabel();applyMode()}
+function resetForm(){editing=null;totManual=false;$("addForm").reset();$("fMet").closest(".pick")._last="";$("fTot").value="";$("fAnn").value=st.profile.annexeDef||"10";$("fHps").value=st.profile.hps||4;$("fDate").value=TODAY;$("fInc").checked=false;$("fSubmit").textContent="Ajouter";$("formTitle").textContent="Saisie";$("fCancel").hidden=true;$("fSalMode").value=st.lastSalMode||"brut";$("fPreset").value="";$("fPresetDel").hidden=true;setQtyLabel();salUI();applyMode()}
 
 /* ---------- Rendu : Chaque mois ---------- */
 function renderMois(){
@@ -317,7 +317,7 @@ function renderIndem(){const pr=st.profile;$("pIndem").checked=!!pr.indem;$("ind
   $("pAjRes").innerHTML=ajResTxt()}
 function ajResTxt(){const pr=st.profile,a=ajCur();if(!a)return`<span class="note">Taux à indiquer</span>`;return`Taux retenu : <b>${eur(a)} / jour</b> brut${pr.ajMode==="net"?" (recalculé depuis le net)":""} · ≈ ${eur(netOfCur(a))} net${pr.ajValid?" · vérifié":""}`}
 function renderReglages(){renderIndem();
-  $("pDa").value=st.profile.da||"";$("pAnn").value=st.profile.annexe||"auto";$("pHps").value=st.profile.hps||4;$("p50").checked=!!st.profile.age50;$("pAuto").checked=st.autoSave===true;$("pMet").value=st.profile.metier||"";metHint($("pMet").value,$("pMetRes"));$("pWarn").checked=!st.hideWarn;
+  $("pDa").value=st.profile.da||"";$("pAnn").value=st.profile.annexe||"auto";$("pHps").value=st.profile.hps||4;$("pNetRate").value=Math.round(netRate()*1000)/10;$("p50").checked=!!st.profile.age50;$("pAuto").checked=st.autoSave===true;$("pMet").value=st.profile.metier||"";metHint($("pMet").value,$("pMetRes"));$("pWarn").checked=!st.hideWarn;
   $("barDate").innerHTML=`Barème en vigueur dans l'appli : <b>${esc(P().date)}</b>${P().manual?" — <b>modifié à la main</b>":""}.`;
   $("barPending").hidden=!pendingBar;
   if(pendingBar)$("barPending").innerHTML=`Un nouveau barème est disponible (<b>${esc(pendingBar.libelle)}</b>). Barème actuel modifié à la main : remplacer ? <div class="row" style="margin-top:8px"><button type="button" class="main" id="bApplyPending">Utiliser le nouveau barème</button></div>`;
@@ -326,7 +326,7 @@ function renderReglages(){renderIndem();
   $("hermitNote").textContent=st.hermit?"Mode ermite activé : aucune connexion pour le barème. Mise à jour uniquement par import de fichier (reçu par e-mail, par exemple) ou réglage manuel.":"Mise à jour automatique à l'ouverture quand une nouvelle version est publiée. Mode ermite : aucune mise à jour à distance, import manuel du fichier barème.";
   $("parForm").innerHTML=Object.keys(PAR_LABELS).map(k=>`<label class="f">${PAR_LABELS[k]}<input type="number" step="any" data-par="${k}" value="${P()[k]}"></label>`).join("");
 }
-function renderAll(){$("daTxt").textContent=st.profile.da?fmtD(st.profile.da):"aucune";applyAre();renderResume();renderList();renderMsgs();renderMois();renderAvenir();$("sampleBar").hidden=!st.sample;$("memo").value=st.memo||""}
+function renderAll(){renderPresets();renderImp();$("daTxt").textContent=st.profile.da?fmtD(st.profile.da):"aucune";applyAre();renderResume();renderList();renderMsgs();renderMois();renderAvenir();$("sampleBar").hidden=!st.sample;$("memo").value=st.memo||""}
 
 /* ---------- Évènements ---------- */
 const views=["resume","contrats","mois","avenir","reperes","reglages","messages"];
@@ -345,7 +345,7 @@ $("withInc").addEventListener("change",()=>{st.withInc=$("withInc").checked;chan
 $("fType").addEventListener("change",setQtyLabel);
 $("fCancel").addEventListener("click",resetForm);
 $("addForm").addEventListener("submit",e=>{e.preventDefault();
-  const t=$("fType").value,base={metier:$("fMet").value.trim().slice(0,120),id:editing||uid(),date:$("fDate").value,type:t,annexe:$("fAnn").value,hps:+$("fHps").value||+st.profile.hps||4,sal:+$("fSal").value||0,emp:$("fEmp").value.trim(),inc:$("fInc").checked};
+  const t=$("fType").value,base={metier:$("fMet").value.trim().slice(0,120),id:editing||uid(),date:$("fDate").value,type:t,annexe:$("fAnn").value,hps:+$("fHps").value||+st.profile.hps||4,sal:+$("fSal").value||0,emp:$("fEmp").value.trim(),inc:$("fInc").checked,...salFields()};
   const o=t==="travail"?{...base,cach:+$("fCach").value||0,serv:+$("fServ").value||0,hq:+$("fHeu").value||0,total:null}:{...base,qty:+$("fQty").value||0};
   if(!o.date)return;
   if(t==="neutre"){if(!(o.qty>0)){toast("Nombre de jours à indiquer");return}}
@@ -410,7 +410,7 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("button[data-act
   if(act==="del"){const idx=st.items.findIndex(x=>x.id===id);const [rm]=st.items.splice(idx,1);change();toast("Saisie supprimée",()=>{st.items.splice(idx,0,rm);change()})}
   if(act==="ed"){const i=st.items.find(x=>x.id===id);editing=i.id;$("fDate").value=i.date;const legacy={cachet:["fCach"],service:["fServ"],heures:["fHeu"]}[i.type];$("fType").value=legacy||i.type==="travail"?"travail":i.type;$("fAnn").value=i.annexe;
     $("fCach").value=i.type==="travail"?i.cach||"":i.type==="cachet"?i.qty:"";$("fServ").value=i.type==="travail"?i.serv||"":i.type==="service"?i.qty:"";$("fHeu").value=i.type==="travail"?i.hq||"":i.type==="heures"?i.qty:"";
-    $("fMet").value=i.metier||"";$("fMet").closest(".pick")._last=i.metier||"";$("fHps").value=i.hps||st.profile.hps||4;totManual=false;setTimeout(()=>{$("fTot").value=hh(autoTot())});$("fQty").value=legacy||i.type==="travail"?"":i.qty;$("fSal").value=i.sal||"";$("fEmp").value=i.emp||"";$("fInc").checked=!!i.inc;setQtyLabel();
+    $("fMet").value=i.metier||"";$("fMet").closest(".pick")._last=i.metier||"";$("fHps").value=i.hps||st.profile.hps||4;totManual=false;setTimeout(()=>{$("fTot").value=hh(autoTot())});$("fQty").value=legacy||i.type==="travail"?"":i.qty;$("fSal").value=i.sal||"";$("fEmp").value=i.emp||"";$("fInc").checked=!!i.inc;setQtyLabel();$("fSalMode").value=i.salMode||"brut";$("fSalIn").value=i.salIn||"";$("fRC").value=i.rC||"";$("fRS").value=i.rS||"";$("fRH").value=i.rH||"";salUI();
     $("fSubmit").textContent="Enregistrer";$("formTitle").textContent="Modification";$("fCancel").hidden=false;applyMode();$("addForm").scrollIntoView({behavior:"smooth",block:"start"})}});
 /* ---------- Métiers → annexe ---------- */
 const METIERS=[{"n": "Artiste lyrique (chanteur·se d'opéra)", "a": "10", "s": "Code du travail, art. L7121-2, 1°"}, {"n": "Artiste dramatique (comédien·ne)", "a": "10", "s": "Code du travail, art. L7121-2, 2°"}, {"n": "Artiste chorégraphique (danseur·se)", "a": "10", "s": "Code du travail, art. L7121-2, 3°"}, {"n": "Artiste de variétés", "a": "10", "s": "Code du travail, art. L7121-2, 4°"}, {"n": "Musicien·ne", "a": "10", "s": "Code du travail, art. L7121-2, 5°"}, {"n": "Chansonnier·ère", "a": "10", "s": "Code du travail, art. L7121-2, 6°"}, {"n": "Artiste de complément (figurant·e)", "a": "10", "s": "Code du travail, art. L7121-2, 7°"}, {"n": "Chef·fe d'orchestre", "a": "10", "s": "Code du travail, art. L7121-2, 8°"}, {"n": "Arrangeur·se-orchestrateur·rice", "a": "10", "s": "Code du travail, art. L7121-2, 9°"}, {"n": "Metteur·se en scène", "a": "10", "s": "Code du travail, art. L7121-2, 10°"}, {"n": "Réalisateur·rice", "a": "10", "s": "Code du travail, art. L7121-2, 10°"}, {"n": "Chorégraphe", "a": "10", "s": "Code du travail, art. L7121-2, 10°"}, {"n": "Artiste de cirque", "a": "10", "s": "Code du travail, art. L7121-2, 11°"}, {"n": "Marionnettiste", "a": "10", "s": "Code du travail, art. L7121-2, 12°"}, {"n": "Accessoiriste", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Administrateur de production", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Administrateur de tournée", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Architecte décorateur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Armurier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Artificier/technicien de pyrotechnie", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Attaché de production/chargé de production", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Bottier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Chapelier/modiste", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Cintrier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Coiffeur/posticheur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Collaborateur artistique du metteur en scène/du chorégraphe/du directeur musical", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Concepteur des éclairages/éclairagiste", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Concepteur des coiffures, des maquillages et des perruques", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Concepteur du son/ingénieur du son", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Conseiller technique", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Costumier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Décorateur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Directeur de production", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Directeur technique", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Dramaturge", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Electricien", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Ensemblier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Habilleur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Lingère/repasseuse/retoucheuse", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Machiniste/constructeur de décors et structures", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Maquilleur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Menuisier de décors", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Monteur de structures", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Monteur son", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Opérateur lumière/pupitreur/technicien CAO-PAO", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Opérateur son/preneur de son", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Peintre de décors", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Peintre décorateur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Perruquier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Réalisateur coiffures, perruques", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Réalisateur costumes", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Réalisateur lumière", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Réalisateur maquillages, masque", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Réalisateur son", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur/régisseur de production", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur d'orchestre", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur de salle et de site (festival exclusivement)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur de scène/régisseur d'équipement scénique", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur général", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur lumière", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur plateau son (retours)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur son", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Répétiteur/souffleur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Rigger (accrocheur)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Scénographe", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Sculpteur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Serrurier/serrurier métallier de théâtre", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Staffeur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Surtitreur/sous-titreur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Tailleur/couturier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Tapissier", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien console", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien de maintenance (tournée et festival exclusivement)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien de plateau", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien effets spéciaux", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien instruments de musique (backline)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien lumières", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien son/technicien HF", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien de sécurité (cirques)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien groupe électrogène (groupman)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Teinturier coloriste", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Cadreur (audiovisuel dans les spectacles)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Chef opérateur (audiovisuel dans les spectacles)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Monteur (audiovisuel dans les spectacles)", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Opérateur image/pupitreur", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Opérateur vidéo", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Projectionniste", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Régisseur audiovisuel/vidéo", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Technicien vidéo", "a": "8", "s": "Annexe 8, liste 6 (spectacle vivant)"}, {"n": "Concepteur artificier", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Concepteur lumière", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Constructeur de décor", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Directeur artistique", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Garçon ou fille d'orchestre", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Menuisier", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Plumassier", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Poursuiteur", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Technicien prompteur", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Sonorisateur", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Régisseur de chœur", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Régisseur plateau", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}, {"n": "Technicien hydraulique/cariste de spectacles", "a": "8", "s": "Annexe 8, liste 7 (spectacle vivant privé)"}];
@@ -514,7 +514,9 @@ $("monthForm").addEventListener("submit",e=>{e.preventDefault();const m=$("mMont
     st.items.push({id:uid(),src:"mois",ligne:n++,date:d,type:"travail",metier:String(l.metier||"").slice(0,120),annexe:l.annexe,cach:+l.cach||0,serv:+l.serv||0,hps:+l.hps||+st.profile.hps||4,hq:+l.heures||0,total:null,sal,emp:"Saisie mensuelle",inc:!!l.inc})});
   change();toast(old.length?"Mois mis à jour":"Mois enregistré")});
 $("memo").addEventListener("input",()=>{st.memo=$("memo").value;save();markSave();schedLinked();deskSched()});
-$("profForm").addEventListener("input",e=>{if(e.target.id==="pMet")return;setTimeout(renderLines);st.profile={...st.profile,da:$("pDa").value,annexe:$("pAnn").value,hps:+$("pHps").value||4,age50:$("p50").checked};change()});
+$("pNetRate").addEventListener("change",()=>{const v=+$("pNetRate").value;if(v>=50&&v<=100){st.netRate=v/100;change();salUI()}});
+$("pfGo").addEventListener("click",()=>{const b=+$("pfB").value,n=+$("pfN").value;if(!(b>0&&n>0&&n<=b&&n/b>=0.5)){toast("Brut et net à vérifier");return}st.netRate=Math.round(n/b*1000)/1000;$("pNetRate").value=Math.round(st.netRate*1000)/10;change();salUI();toast("Taux net / brut : "+String(Math.round(st.netRate*1000)/10).replace(".",",")+" %")});
+$("profForm").addEventListener("input",e=>{if(["pMet","pNetRate","pfB","pfN"].includes(e.target.id))return;setTimeout(renderLines);st.profile={...st.profile,da:$("pDa").value,annexe:$("pAnn").value,hps:+$("pHps").value||4,age50:$("p50").checked};change()});
 $("parForm").addEventListener("input",e=>{const k=e.target.dataset.par;if(k&&e.target.value!==""){st.par[k]=+e.target.value;st.par.manual=true;change();$("barDate").innerHTML=`Barème en vigueur dans l'appli : <b>${esc(P().date)}</b> — <b>modifié à la main</b>.`}});
 const blank=()=>({memo:"",profile:{da:"",aj:0,annexe:"auto",hps:4,age50:false},par:{...officialBar()},items:[]});
 $("clearSample").addEventListener("click",()=>{st=blank();change();location.hash="#reglages";toast("Exemple effacé. Date anniversaire à indiquer ici.")});
@@ -649,11 +651,42 @@ async function mailBackup(){
 $("bMail").addEventListener("click",mailBackup);
 $("pMail").addEventListener("change",()=>{st.mailTo=$("pMail").value.trim().slice(0,120);save()});
 $("pPwd").addEventListener("change",()=>{st.mailPwd=$("pPwd").checked;$("pwdNote").hidden=!st.mailPwd;save()});
+/* --- Salaire : brut, net, tarifs ; conversion net → brut par le taux net/brut personnel --- */
+const netRate=()=>Math.max(0.5,Math.min(+st.netRate||0.78,1));
+const n2b=n=>Math.round(n/netRate()*100)/100;
+function salFields(){const m=$("fSalMode").value;if($("fType").value!=="travail"&&m!=="net"&&m!=="brut")return{};
+  if(m==="brut")return{};if(m==="net")return{salMode:"net",salIn:+$("fSalIn").value||0};
+  return{salMode:m,rC:+$("fRC").value||0,rS:+$("fRS").value||0,rH:+$("fRH").value||0}}
+function salCompute(){const m=$("fSalMode").value;if(m==="brut")return;
+  let v=0;if(m==="net")v=n2b(+$("fSalIn").value||0);
+  else{const raw=(+$("fCach").value||0)*(+$("fRC").value||0)+(+$("fServ").value||0)*(+$("fRS").value||0)+(+$("fHeu").value||0)*(+$("fRH").value||0);v=m==="tarifN"?n2b(raw):Math.round(raw*100)/100}
+  $("fSal").value=v?v.toFixed(2):""}
+function salUI(){const m=$("fSalMode").value,wk=$("fType").value==="travail";
+  $("wSalIn").hidden=m!=="net";document.querySelectorAll("#addForm .wr").forEach(e=>e.hidden=!(wk&&(m==="tarifB"||m==="tarifN")));
+  document.querySelectorAll("#addForm .lr").forEach((e,k)=>e.textContent=["Montant par cachet","Montant par service","Taux horaire"][k]+(m==="tarifN"?" net":" brut")+" (€)");
+  const calc=m!=="brut";$("fSal").readOnly=calc;$("fSal").style.background=calc?"var(--lil2)":"";$("fSal").tabIndex=calc?-1:0;
+  $("lSal").textContent=calc?`Salaire brut retenu (calculé${m==="net"||m==="tarifN"?`, net ÷ ${String(Math.round(netRate()*1000)/10).replace(".",",")} %`:""})`:"Salaire brut total du contrat (€)";salCompute()}
+$("fSalMode").addEventListener("change",()=>{st.lastSalMode=$("fSalMode").value;save();salUI()});
+["fSalIn","fRC","fRS","fRH","fCach","fServ","fHeu"].forEach(id=>$(id).addEventListener("input",salCompute));
+$("fType").addEventListener("change",salUI);
+/* --- Pré-réglages de contrat (employeur, métier, annexe, tarifs) --- */
+function cleanPresets(a){return Array.isArray(a)?a.slice(0,100).map(p=>({name:String(p&&p.name||"").slice(0,60),emp:String(p.emp||"").slice(0,80),metier:String(p.metier||"").slice(0,120),annexe:p.annexe==="8"?"8":"10",hps:Math.max(0,Math.min(+p.hps||0,24))||undefined,salMode:["brut","net","tarifB","tarifN"].includes(p.salMode)?p.salMode:"brut",rC:+p.rC||0,rS:+p.rS||0,rH:+p.rH||0})).filter(p=>p.name):[]}
+function renderPresets(){const sel=$("fPreset"),v=sel.value;sel.innerHTML='<option value="">Aucun</option>'+(st.presets||[]).map((p,k)=>`<option value="${k}">${esc(p.name)}</option>`).join("");sel.value=v&&st.presets[+v]?v:"";$("fPresetDel").hidden=!sel.value}
+$("fPreset").addEventListener("change",()=>{const p=(st.presets||[])[+$("fPreset").value];$("fPresetDel").hidden=!p;if(!p||$("fPreset").value==="")return;
+  $("fType").value="travail";$("fEmp").value=p.emp;$("fMet").value=p.metier;$("fMet").closest(".pick")._last=p.metier;$("fAnn").value=p.annexe;if(p.hps)$("fHps").value=p.hps;
+  $("fSalMode").value=p.salMode;$("fRC").value=p.rC||"";$("fRS").value=p.rS||"";$("fRH").value=p.rH||"";setQtyLabel();salUI();$("fTot").value=hh(autoTot());toast("Pré-réglage appliqué : "+p.name)});
+$("fPresetSave").addEventListener("click",async()=>{const emp=$("fEmp").value.trim(),met=$("fMet").value.trim();
+  const def=[emp,met].filter(Boolean).join("_").replace(/\s+/g,"-").slice(0,60)||"pre-reglage";
+  const ok=await ask("Enregistrer un pré-réglage",`<label class="f">Nom du pré-réglage<input type="text" id="psName" maxlength="60" value="${esc(def)}"></label><p class="note">Garde : employeur, métier, annexe, heures par service, mode de salaire et tarifs. Pas les dates ni les quantités.</p>`,"Enregistrer","Annuler");
+  const name=($("psName")?$("psName").value:"").trim();if(!ok||!name)return;
+  const p={name,emp,metier:met,annexe:$("fAnn").value,hps:+$("fHps").value||undefined,salMode:$("fSalMode").value,rC:+$("fRC").value||0,rS:+$("fRS").value||0,rH:+$("fRH").value||0};
+  st.presets=st.presets||[];const k=st.presets.findIndex(x=>x.name===name);if(k>=0)st.presets[k]=p;else st.presets.push(p);change();renderPresets();$("fPreset").value=String(k>=0?k:st.presets.length-1);$("fPresetDel").hidden=false;toast("Pré-réglage enregistré : "+name)});
+$("fPresetDel").addEventListener("click",async()=>{const k=+$("fPreset").value;const p=(st.presets||[])[k];if(!p)return;if(!await ask("Supprimer ce pré-réglage ?",esc(p.name),"Supprimer"))return;st.presets.splice(k,1);change();renderPresets();toast("Pré-réglage supprimé")});
 const TYPES=["travail","cachet","heures","service","assim","at","neutre","horsSpec","suspension","formation","enseignement"];
-const cleanItem=i=>({src:i.src==="mois"?"mois":undefined,ligne:i.ligne!=null?Math.max(0,Math.min(+i.ligne||0,50)):undefined,id:/^[a-z0-9]{1,20}$/i.test(String(i.id||""))?String(i.id):uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(i.date)?i.date:TODAY,type:TYPES.includes(i.type)?i.type:"heures",annexe:i.annexe==="8"?"8":"10",qty:Math.max(0,Math.min(+i.qty||0,10000)),hps:Math.max(0,Math.min(+i.hps||4,24)),sal:Math.max(0,Math.min(+i.sal||0,1e7)),emp:String(i.emp||"").slice(0,80),metier:String(i.metier||"").slice(0,120),inc:!!i.inc,cach:Math.max(0,Math.min(+i.cach||0,1000)),serv:Math.max(0,Math.min(+i.serv||0,1000)),hq:Math.max(0,Math.min(+i.hq||0,10000)),total:i.total!=null&&isFinite(+i.total)?Math.max(0,Math.min(+i.total,10000)):null});
+const cleanItem=i=>({src:i.src==="mois"?"mois":undefined,ligne:i.ligne!=null?Math.max(0,Math.min(+i.ligne||0,50)):undefined,id:/^[a-z0-9]{1,20}$/i.test(String(i.id||""))?String(i.id):uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(i.date)?i.date:TODAY,type:TYPES.includes(i.type)?i.type:"heures",annexe:i.annexe==="8"?"8":"10",qty:Math.max(0,Math.min(+i.qty||0,10000)),hps:Math.max(0,Math.min(+i.hps||4,24)),sal:Math.max(0,Math.min(+i.sal||0,1e7)),emp:String(i.emp||"").slice(0,80),metier:String(i.metier||"").slice(0,120),inc:!!i.inc,cach:Math.max(0,Math.min(+i.cach||0,1000)),serv:Math.max(0,Math.min(+i.serv||0,1000)),hq:Math.max(0,Math.min(+i.hq||0,10000)),salMode:["net","tarifB","tarifN"].includes(i.salMode)?i.salMode:undefined,salIn:i.salIn?Math.max(0,Math.min(+i.salIn||0,1e7)):undefined,rC:i.rC?Math.max(0,Math.min(+i.rC||0,1e5)):undefined,rS:i.rS?Math.max(0,Math.min(+i.rS||0,1e5)):undefined,rH:i.rH?Math.max(0,Math.min(+i.rH||0,1e4)):undefined,row:i.row!=null&&isFinite(+i.row)?Math.max(1,Math.min(+i.row|0,1e6)):undefined,impSig:typeof i.impSig==="string"?i.impSig.slice(0,400):undefined,total:i.total!=null&&isFinite(+i.total)?Math.max(0,Math.min(+i.total,10000)):null});
 function restore(txt){try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.items)||o.items.length>5000)throw 0;
   const pr=o.profile||{};const par=o.par&&validBar({version:String(o.par.version||""),libelle:String(o.par.date||""),valeurs:o.par})?{...DEFAULT_PAR,...o.par}:officialBar();
-  st={mailTo:String(o.mailTo||"").slice(0,120),mailPwd:!!o.mailPwd,backupSig:typeof o.backupSig==="string"?o.backupSig:"",autoSave:typeof o.autoSave==="boolean"?o.autoSave:undefined,lastBackup:+o.lastBackup||0,detail:!!o.detail,zoom:+o.zoom||100,taille:+o.taille||null,ignored:o.ignored&&typeof o.ignored==="object"?o.ignored:{},sample:false,mode:o.mode==="contrat"?"contrat":"mois",showMois:o.showMois,showContrat:o.showContrat,are:o.are!==false,withInc:!!o.withInc,showPrev:!!o.showPrev,hermit:!!o.hermit,hideWarn:!!o.hideWarn,memo:String(o.memo||"").slice(0,20000),items:o.items.map(cleanItem),
+  st={presets:cleanPresets(o.presets),netRate:Math.max(0.5,Math.min(+o.netRate||0.78,1)),lastSalMode:["brut","net","tarifB","tarifN"].includes(o.lastSalMode)?o.lastSalMode:"brut",imp:cleanImp(o.imp),mailTo:String(o.mailTo||"").slice(0,120),mailPwd:!!o.mailPwd,backupSig:typeof o.backupSig==="string"?o.backupSig:"",autoSave:typeof o.autoSave==="boolean"?o.autoSave:undefined,lastBackup:+o.lastBackup||0,detail:!!o.detail,zoom:+o.zoom||100,taille:+o.taille||null,ignored:o.ignored&&typeof o.ignored==="object"?o.ignored:{},sample:false,mode:o.mode==="contrat"?"contrat":"mois",showMois:o.showMois,showContrat:o.showContrat,are:o.are!==false,withInc:!!o.withInc,showPrev:!!o.showPrev,hermit:!!o.hermit,hideWarn:!!o.hideWarn,memo:String(o.memo||"").slice(0,20000),items:o.items.map(cleanItem),
     profile:{csgMode:['normal','reduit','exo'].includes(pr.csgMode)?pr.csgMode:'normal',net:Math.max(0,Math.min(+pr.net||0,20000)),joursN:Math.max(1,Math.min(+pr.joursN||30,31)),indem:!!pr.indem||+pr.aj>0,ajMode:['mois','net'].includes(pr.ajMode)?pr.ajMode:'jour',ajValid:!!pr.ajValid,mon:Math.max(0,Math.min(+pr.mon||0,20000)),jours:Math.max(1,Math.min(+pr.jours||30,31)),da:/^\d{4}-\d{2}-\d{2}$/.test(pr.da)?pr.da:"",aj:Math.max(0,Math.min(+pr.aj||0,500)),annexe:["8","10"].includes(pr.annexe)?pr.annexe:"auto",hps:Math.max(0,Math.min(+pr.hps||4,24)),age50:!!pr.age50,annexeDroit:["8","10"].includes(pr.annexeDroit)?pr.annexeDroit:"",metier:String(pr.metier||"").slice(0,120),annexeDef:pr.annexeDef==="8"?"8":"10"},par};change();renderReglages();toast("Sauvegarde restaurée")}catch(e){toast("Ce n'est pas une sauvegarde valide")}}
 $("bFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(f&&await ask("Restaurer ce fichier ?","Données actuelles remplacées par celles du fichier.","Oui, restaurer"))restoreAny(await f.text())});
 $("bPaste").addEventListener("click",async()=>{if(await ask("Restaurer ce texte ?","Données actuelles remplacées.","Oui, restaurer"))restoreAny($("pasteArea").value)});
@@ -663,7 +696,7 @@ $("bWipe").addEventListener("click",async()=>{
   if(!await ask("Tout effacer ?","Saisies, note, réglages et sauvegarde interne supprimés de cet appareil."))return;
   if(!await ask("Vraiment sûr·e ?","<b>Suppression définitive.</b> Sans fichier de sauvegarde, aucune récupération possible.","Oui, tout effacer"))return;
   try{localStorage.removeItem(KEY);localStorage.removeItem(SNAP)}catch(_){}st=blank();renderAll();renderReglages();
-  if(DESK){try{await T.fs.writeTextFile(DDIR+"/"+DFILE,backup(),dOpt())}catch(_){}toast("Données effacées (copies datées conservées dans Documents › Heures intermittence › Copies)")}
+  if(DESK){try{await T.fs.writeTextFile(await dj(DFILE),backup())}catch(_){}toast("Données effacées (copies datées conservées dans le sous-dossier Copies)")}
   else toast("Toutes les données ont été effacées")});
 
 /* --- Export Excel --- */
@@ -842,29 +875,161 @@ $("helpOk").addEventListener("click",()=>$("help").close());
 
 if(!st.par.manual){const ob=officialBar();if((ob.version||"")>(st.par.version||""))st.par=ob}
 $("withInc").checked=!!st.withInc;$("showPrev").checked=!!st.showPrev;
+/* ===================== Mon fichier personnel : import tel quel, export sur le même modèle ===================== */
+const IMP_F=[["date","Date du contrat",1],["emp","Employeur",0],["metier","Métier",0],["annexe","Annexe",0],["cach","Cachets",0],["serv","Services",0],["heu","Heures",0],["tot","Total d'heures",0],["brut","Salaire brut",0],["net","Salaire net",0]];
+const IMP_SYN={date:["date","date contrat","date de debut","debut","date debut","jour","date du contrat","du","date de fin","fin","date fin","periode"],emp:["employeur","structure","compagnie","cie","production","producteur","societe","client","organisme","theatre","lieu","entreprise"],metier:["metier","poste","fonction","emploi","role","intitule"],annexe:["annexe","regime"],cach:["cachet","cachets","nb cachets","nombre de cachets","nbre cachets"],serv:["service","services","nb services","nombre de services"],heu:["heures","heure","nb heures","nombre d heures","nbre heures","heures travaillees","h"],tot:["total heures","total h","heures totales","total d heures","total","heures retenues"],brut:["brut","salaire brut","montant brut","remuneration brute","brut total","total brut"],net:["net","salaire net","net a payer","montant net","net paye","net total"]};
+const normH=t=>String(t==null?"":t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+let impW=null; /* {wb,ext,name,buf,sheets} pendant l'import */
+function cleanImp(o){if(!o||typeof o!=="object")return null;const map={};for(const [k] of IMP_F){const v=o.map&&o.map[k];if(Number.isInteger(v)&&v>=0&&v<500)map[k]=v}
+  return{name:String(o.name||"").slice(0,120),ext:["xlsx","xls","ods","csv"].includes(o.ext)?o.ext:"xlsx",sheet:String(o.sheet||"").slice(0,80),head:Math.max(1,Math.min(+o.head||1,1000)),c0:Math.max(0,+o.c0||0),map,sep:o.sep===";"||o.sep==="\t"?o.sep:",",dfmt:["date","dmy","iso"].includes(o.dfmt)?o.dfmt:"date",ann:o.ann&&typeof o.ann==="object"?{"8":String(o.ann["8"]||"").slice(0,30),"10":String(o.ann["10"]||"").slice(0,30)}:{},at:+o.at||0,last:Math.max(0,+o.last||0),rows:Array.isArray(o.rows)?o.rows.filter(n=>Number.isInteger(n)&&n>0).slice(0,10000):[]}}
+const numOf=v=>{if(v==null||v==="")return 0;if(typeof v==="number")return isFinite(v)?v:0;const t=String(v).replace(/[\s €]/g,"").replace(/h$/i,"");if(!t)return 0;const n=+(/,\d{1,2}$/.test(t)?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,""));return isFinite(n)?n:0};
+function dateOf(v){if(v instanceof Date&&!isNaN(v))return S(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate()));
+  if(typeof v==="number"&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return S(d.getTime())}
+  const t=String(v==null?"":v).trim();let m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return valid(y,+m[2],+m[1])}
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return valid(+m[1],+m[2],+m[3]);return null;
+  function valid(y,mo,d){if(mo<1||mo>12||d<1||d>31||y<1990||y>2100)return null;return `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`}}
+function annOf(v){const t=normH(v);if(!t)return null;if(/(^|\D)8(\D|$)|tech/.test(t))return"8";if(/(^|\D)10(\D|$)|artis/.test(t))return"10";return null}
+async function impRead(file){const ext=(file.name.split(".").pop()||"").toLowerCase();if(!["xlsx","xls","ods","csv"].includes(ext)){toast("Format non reconnu (xlsx, xls, ods ou csv)");return}
+  if(file.size>15e6){toast("Fichier trop lourd (15 Mo au plus)");return}
+  if(!window.XLSX){try{await loadLib("xlsx.full.min.js")}catch(e){}}if(!window.XLSX){toast("Module de lecture non chargé");return}
+  const buf=new Uint8Array(await file.arrayBuffer());let wb,sep=",";
+  try{if(ext==="csv"){const txt=new TextDecoder(/�/.test(new TextDecoder().decode(buf.slice(0,4000)))?"windows-1252":"utf-8").decode(buf);const first=txt.split(/\r?\n/).slice(0,5).join("\n");sep=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?";":(first.match(/\t/g)||[]).length>(first.match(/,/g)||[]).length?"\t":",";wb=XLSX.read(txt,{type:"string",FS:sep,raw:true})}
+    else wb=XLSX.read(buf,{type:"array",cellDates:true})}catch(e){toast("Fichier illisible");return}
+  impW={wb,ext,name:file.name,buf,sep};$("impSheet").innerHTML=wb.SheetNames.map(n=>`<option>${esc(n)}</option>`).join("");
+  /* feuille la plus probable : celle qui a le plus de titres reconnus */
+  let best=wb.SheetNames[0],bs=-1;for(const n of wb.SheetNames){const g=impGuess(n);if(g.score>bs){bs=g.score;best=n}}
+  $("impSheet").value=best;impSheet(true);$("impBox").hidden=false;$("impBox").scrollIntoView({block:"nearest"})}
+function impRows(name){const ws=impW.wb.Sheets[name];if(!ws||!ws["!ref"])return{rows:[],r0:0,c0:0};const rg=XLSX.utils.decode_range(ws["!ref"]);
+  return{rows:XLSX.utils.sheet_to_json(ws,{header:1,raw:true,blankrows:true,defval:null}),r0:rg.s.r,c0:rg.s.c}}
+function impGuess(name){const {rows}=impRows(name);let best={score:0,head:0,map:{}};
+  for(let r=0;r<Math.min(rows.length,20);r++){const map={},used=new Set();let score=0;
+    for(const [k] of IMP_F){let bi=-1,bq=0;(rows[r]||[]).forEach((c,ci)=>{if(used.has(ci))return;const h=normH(c);if(!h)return;const syn=IMP_SYN[k];let q=syn.includes(h)?3:syn.some(x=>x.length>2&&(h.startsWith(x+" ")||h.endsWith(" "+x)||h.includes(" "+x+" ")))?2:0;
+      if(k==="heu"&&/total/.test(h))q=0;if(k==="tot"&&!/total|retenu/.test(h))q=0;if(k==="date"&&/naiss/.test(h))q=0;if(q>bq){bq=q;bi=ci}});if(bi>=0){map[k]=bi;used.add(bi);score+=bq}}
+    if(score>best.score)best={score,head:r,map}}return best}
+function impSheet(auto){const name=$("impSheet").value;const g=impGuess(name);impW.sheet=name;if(auto||!impW.map){impW.head=g.head;impW.map=g.map}$("impHead").value=impW.head+1;impMapUI();impPreview()}
+function impMapUI(){const {rows}=impRows(impW.sheet);const hdr=rows[impW.head]||[];const n=Math.max(hdr.length,...rows.slice(impW.head,impW.head+30).map(r=>(r||[]).length));
+  const opts=k=>`<option value="">—</option>`+Array.from({length:n},(_,ci)=>`<option value="${ci}"${impW.map[k]===ci?" selected":""}>${esc(XLSX.utils.encode_col(ci))} · ${esc(String(hdr[ci]==null?"":hdr[ci]).slice(0,30))}</option>`).join("");
+  $("impMap").innerHTML=IMP_F.map(([k,l,req])=>`<label class="f">${l}${req?" *":""}<select data-k="${k}">${opts(k)}</select></label>`).join("")}
+function impParse(){const {rows,r0}=impRows(impW.sheet);const m=impW.map,out=[],skip=[];
+  const g=(r,k)=>m[k]!=null?(r||[])[m[k]]:null;
+  for(let r=impW.head+1;r<rows.length;r++){const row=rows[r]||[];if(row.every(c=>c==null||c===""))continue;
+    if(row.some(c=>typeof c==="string"&&/^\s*(sous[- ]?)?total/i.test(c))){skip.push(r);continue}
+    const date=dateOf(g(row,"date"));const cach=numOf(g(row,"cach")),serv=numOf(g(row,"serv")),heu=numOf(g(row,"heu")),tot=numOf(g(row,"tot")),brut=numOf(g(row,"brut")),net=numOf(g(row,"net"));
+    if(!date||(cach+serv+heu+tot+brut+net)<=0){skip.push(r);continue}
+    const met=String(g(row,"metier")??"").trim();const fm=met?findMet(met):null;
+    const a=annOf(g(row,"annexe"))||(fm&&fm.a)||(cach>0&&heu===0&&serv===0?"10":null)||st.profile.annexeDef||"10";
+    const it={id:uid(),date,type:"travail",annexe:a,cach,serv,hq:heu,hps:+st.profile.hps||4,qty:0,emp:String(g(row,"emp")??"").trim().slice(0,80),metier:String(g(row,"metier")??"").trim().slice(0,120),inc:false,total:null,row:r0+r+1};
+    if(cach+serv+heu===0&&tot>0)it.hq=tot;
+    if(brut>0)it.sal=Math.round(brut*100)/100;else if(net>0){it.sal=n2b(net);it.salMode="net";it.salIn=net}else it.sal=0;
+    it.impSig=impSig(it);out.push(it)}
+  return{items:out,skip}}
+const impSig=i=>JSON.stringify([i.date,i.emp||"",i.metier||"",i.annexe,+i.cach||0,+i.serv||0,+i.hq||0,Math.round((+i.sal||0)*100)]);
+function impPreview(){const {items,skip}=impParse();const ok=impW.map.date!=null;
+  $("impSum").innerHTML=ok?`<b>${items.length} contrat${items.length>1?"s":""}</b> reconnu${items.length>1?"s":""} · ${skip.length} ligne${skip.length>1?"s":""} ignorée${skip.length>1?"s":""} (titres, totaux, lignes vides ou incomplètes) · ${hh(items.reduce((a,i)=>a+hoursOf(i),0))} au total`:"<b>Colonne de date à indiquer.</b>";
+  $("impPrev").innerHTML=`<thead><tr><th>Ligne</th><th>Date</th><th>Employeur</th><th>Annexe</th><th class="n">Heures</th><th class="n">Brut</th></tr></thead><tbody>${items.slice(0,12).map(i=>`<tr><td>${i.row}</td><td>${fmtD(i.date)}</td><td>${esc(i.emp)}</td><td>${i.annexe}</td><td class="n">${hh(hoursOf(i))}</td><td class="n">${i.sal?eur(i.sal)+(i.salMode==="net"?" (depuis net)":""):"–"}</td></tr>`).join("")}${items.length>12?`<tr><td colspan="6" class="note">… et ${items.length-12} autres</td></tr>`:""}</tbody>`;
+  $("impGo").disabled=!ok||!items.length;$("impGo").textContent=`Importer ${items.length} contrat${items.length>1?"s":""}`}
+async function impGo(){const {items}=impParse();if(!items.length)return;
+  const rep=$("impReplace").checked;if(rep&&st.items.length&&!st.sample&&!await ask("Remplacer les saisies actuelles ?",`${st.items.length} saisies actuelles remplacées par ${items.length} contrats du fichier.`,"Remplacer"))return;
+  /* format d'origine : séparateur CSV, format des dates, écriture de l'annexe */
+  const {rows}=impRows(impW.sheet);let dfmt="date";const dc=impW.map.date;const sample=rows.slice(impW.head+1).map(r=>(r||[])[dc]).find(v=>v!=null&&v!=="");
+  if(typeof sample==="string")dfmt=/^\d{4}-/.test(sample)?"iso":"dmy";
+  const ann={};if(impW.map.annexe!=null)for(const r of rows.slice(impW.head+1)){const v=(r||[])[impW.map.annexe];const a=annOf(v);if(a&&!ann[a])ann[a]=String(v)}
+  const {c0}=impRows(impW.sheet);
+  st.imp={name:impW.name,ext:impW.ext,sheet:impW.sheet,head:impW.head+1,c0,map:{...impW.map},sep:impW.sep,dfmt,ann,at:Date.now(),last:Math.max(...items.map(i=>i.row)),rows:items.map(i=>i.row)};
+  try{await idb("readwrite",o=>o.put(impW.buf,"importFile"))}catch(e){toast("Modèle non mémorisé (stockage du navigateur indisponible) : export sur le modèle impossible");st.imp=null}
+  if(rep||st.sample){st.items=items;st.sample=false}else st.items.push(...items);
+  impW=null;$("impBox").hidden=true;$("impFile").value="";change();renderImp();toast(`${items.length} contrats importés`)}
+function renderImp(){const m=st.imp;$("impExport").hidden=!m;$("impForget").hidden=!m;
+  $("impInfo").innerHTML=m?`Modèle mémorisé : <b>${esc(m.name)}</b>, feuille « ${esc(m.sheet)} » (import du ${new Date(m.at).toLocaleDateString("fr-FR")}).`:""}
+/* écriture d'une valeur dans le format d'origine */
+function impVal(k,i){const m=st.imp;switch(k){
+  case"date":return m.dfmt==="date"?new Date(Date.UTC(+i.date.slice(0,4),+i.date.slice(5,7)-1,+i.date.slice(8,10),12)):m.dfmt==="iso"?i.date:`${i.date.slice(8,10)}/${i.date.slice(5,7)}/${i.date.slice(0,4)}`;
+  case"emp":return i.emp||"";case"metier":return i.metier||"";
+  case"annexe":{const s=m.ann[i.annexe];if(s)return s;const o=m.ann[i.annexe==="8"?"10":"8"];return o?o.replace(/10|8/,i.annexe):+i.annexe}
+  case"cach":return +i.cach||null;case"serv":return +i.serv||null;case"heu":return +i.hq||null;case"tot":return hoursOf(i)||null;
+  case"brut":return Math.round((+i.sal||0)*100)/100;case"net":return i.salMode==="net"&&i.salIn?+i.salIn:Math.round((+i.sal||0)*netRate()*100)/100}}
+function impPlan(){const m=st.imp;const work=st.items.filter(i=>i.type==="travail"&&!i.src);
+  const keep=new Set(work.filter(i=>i.row).map(i=>i.row));
+  const upd=work.filter(i=>i.row&&i.impSig!==impSig(i)),add=work.filter(i=>!i.row).sort((a,b)=>a.date<b.date?-1:1);
+  return{upd,add,keep}}
+function impInfoRows(){const c=compute(false,false),p=c.p;const an=pickAnn(c.AN.sure);const aj=c.NHT.sure&&c.tot.ok>=507?ajOf(c.SR.sure,c.NHT.sure,an):null;
+  return[["Heures intermittence — informations ajoutées"],["Export du",fmtD(TODAY)],[],["Période suivie",`${fmtD(addD(p.start,1))} au ${fmtD(p.end)}`],["Heures faites (sûres)",c.tot.ok],["Heures prévues",c.tot.prev],["Reste pour 507 h",Math.max(0,507-c.tot.ok)],["Annexe estimée",an],["Allocation journalière estimée (brut)",aj?Math.round(aj*100)/100:"507 h non atteintes"],[],["Simulateur : montants indicatifs. Seule la notification France Travail fait foi."],[],["Date","Employeur","Métier","Annexe","Cachets","Services","Heures","Total heures","Salaire brut","Origine"],
+    ...st.items.filter(i=>!st.sample).sort((a,b)=>a.date<b.date?-1:1).map(i=>[fmtD(i.date),i.emp||"",i.metier||"",i.annexe,+i.cach||0,+i.serv||0,+i.hq||0,hoursOf(i),Math.round((+i.sal||0)*100)/100,i.row?"ligne "+i.row+" du fichier":"ajouté dans l'appli"])]}
+async function impExport(){const m=st.imp;if(!m)return;let buf=null;try{buf=await idb("readonly",o=>o.get("importFile"))}catch(e){}
+  if(!buf){toast("Fichier modèle introuvable : réimporter le fichier");return}
+  const {upd,add,keep}=impPlan();const base=m.name.replace(/\.[^.]+$/,"");const outName=`${base}-mis-a-jour-${TODAY}.${m.ext==="csv"?"csv":m.ext==="xlsx"?"xlsx":m.ext}`;
+  const removed=(m.rows||[]).filter(r=>!keep.has(r));
+  try{
+    if(m.ext==="xlsx"){if(!window.ExcelJS){try{await loadLib("exceljs.min.js")}catch(e){}}if(!window.ExcelJS)throw new Error("excel");
+      const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf.buffer?buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength):buf);const ws=wb.getWorksheet(m.sheet);if(!ws)throw new Error("feuille");
+      const put=(r,i)=>{for(const [k] of IMP_F){const ci=m.map[k];if(ci==null)continue;const cell=ws.getRow(r).getCell(ci+1);if(cell.formula||cell.sharedFormula)continue;cell.value=impVal(k,i)}};
+      for(const i of upd)put(i.row,i);
+      let r=m.last;for(const i of add){r++;ws.insertRow(r,[],"i");put(r,i)}
+      for(const rr of removed.sort((a,b)=>b-a))ws.spliceRows(rr,1);
+      const old=wb.getWorksheet("Heures intermittence");if(old)wb.removeWorksheet(old.id);
+      const wi=wb.addWorksheet("Heures intermittence");impInfoRows().forEach(rw=>wi.addRow(rw));wi.getRow(1).font={bold:true,size:13};wi.getColumn(1).width=38;for(let c=2;c<=10;c++)wi.getColumn(c).width=16;
+      const out=await wb.xlsx.writeBuffer();await impFinish(outName,new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),upd.length,add.length,removed.length)}
+    else{if(!window.XLSX){try{await loadLib("xlsx.full.min.js")}catch(e){}}
+      let wb;if(m.ext==="csv"){const txt=new TextDecoder(/�/.test(new TextDecoder().decode(buf.slice(0,4000)))?"windows-1252":"utf-8").decode(buf);wb=XLSX.read(txt,{type:"string",FS:m.sep,raw:true})}else wb=XLSX.read(buf,{type:"array",cellDates:true});
+      const ws=wb.Sheets[m.sheet];const rg=XLSX.utils.decode_range(ws["!ref"]);const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,blankrows:true,defval:null});
+      const idx=r=>r-1-rg.s.r;const put=(r,i)=>{const a=aoa[idx(r)]=aoa[idx(r)]||[];for(const [k] of IMP_F){const ci=m.map[k];if(ci==null)continue;let v=impVal(k,i);if(v instanceof Date&&m.ext==="csv")v=`${i.date.slice(8,10)}/${i.date.slice(5,7)}/${i.date.slice(0,4)}`;a[ci]=v}};
+      for(const i of upd)put(i.row,i);let r=m.last;for(const i of add){r++;aoa.splice(idx(r),0,[]);put(r,i)}
+      for(const rr of removed.sort((a,b)=>b-a))aoa.splice(idx(rr),1);
+      const nws=XLSX.utils.aoa_to_sheet(aoa,{cellDates:true,origin:XLSX.utils.encode_cell({r:rg.s.r,c:rg.s.c})});if(ws["!cols"])nws["!cols"]=ws["!cols"];wb.Sheets[m.sheet]=nws;
+      if(m.ext==="csv"){let csv=XLSX.utils.sheet_to_csv(nws,{FS:m.sep,blankrows:true});if(m.sep!==",")csv=csv.replace(/(^|[;\t])"(-?\d+)\.(\d+)"(?=[;\t]|$)/gm,"$1$2,$3");await impFinish(outName,"﻿"+csv,upd.length,add.length,removed.length)}
+      else{if(wb.SheetNames.includes("Heures intermittence")){delete wb.Sheets["Heures intermittence"];wb.SheetNames=wb.SheetNames.filter(n=>n!=="Heures intermittence")}
+        XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(impInfoRows()),"Heures intermittence");
+        const out=XLSX.write(wb,{type:"array",bookType:m.ext==="xls"?"biff8":"ods"});await impFinish(outName,new Blob([out]),upd.length,add.length,removed.length)}}
+  }catch(e){toast("Export impossible sur ce modèle : export Excel classique disponible")}}
+async function impFinish(name,data,u,a,d){const r=await saveFile(name,data);if(r==="ok")toast(`Export : ${u} ligne${u>1?"s":""} modifiée${u>1?"s":""}, ${a} ajoutée${a>1?"s":""}, ${d} retirée${d>1?"s":""}`)}
+$("impFile").addEventListener("change",e=>{const f=e.target.files[0];if(f)impRead(f)});
+$("impSheet").addEventListener("change",()=>impSheet(true));
+$("impHead").addEventListener("change",()=>{const v=Math.max(1,+$("impHead").value||1);impW.head=v-1;impW.map=impGuessAt(impW.sheet,impW.head);impMapUI();impPreview()});
+function impGuessAt(name,h){const {rows}=impRows(name);const map={},used=new Set();for(const [k] of IMP_F){(rows[h]||[]).forEach((c,ci)=>{if(map[k]!=null||used.has(ci))return;const t=normH(c);if(t&&IMP_SYN[k].includes(t)){map[k]=ci;used.add(ci)}})}return map}
+$("impMap").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value;if(v==="")delete impW.map[k];else impW.map[k]=+v;impPreview()});
+$("impCancel").addEventListener("click",()=>{impW=null;$("impBox").hidden=true;$("impFile").value=""});
+$("impGo").addEventListener("click",impGo);
+$("impExport").addEventListener("click",impExport);
+$("impForget").addEventListener("click",async()=>{if(!await ask("Oublier le modèle ?","Les saisies restent. Export sur le modèle indisponible jusqu'au prochain import.","Oublier"))return;st.imp=null;try{await idb("readwrite",o=>o.delete("importFile"))}catch(e){}change();renderImp()});
+
 /* ===================== Version logiciel (Windows, Tauri) =====================
-   Enregistrement automatique dans Documents/Heures intermittence, copies datées,
-   liens ouverts dans le navigateur, mise à jour automatique signée. */
-const DDIR="Heures intermittence",DFILE="sauvegarde-heures-intermittence.json",DKEEP=10;
-const dOpt=()=>({baseDir:T.fs.BaseDirectory.Document});
-let deskT=null,deskAt=0,deskErr=false;
-async function deskEnsure(){await T.fs.mkdir(DDIR+"/Copies",{...dOpt(),recursive:true})}
+   Enregistrement automatique dans un dossier choisi (par défaut Documents › Heures intermittence),
+   copies datées, liens ouverts dans le navigateur, mise à jour automatique signée. */
+const DSUB="Heures intermittence",DFILE="sauvegarde-heures-intermittence.json",DKEEP=10,DKEY=KEY+"-dossier";
+let deskT=null,deskAt=0,deskErr=false,deskDir=null;
+async function deskDefault(){return T.path.join(await T.path.documentDir(),DSUB)}
+async function deskGetDir(){if(deskDir)return deskDir;let d=null;try{d=localStorage.getItem(DKEY)}catch(e){}deskDir=d||await deskDefault();return deskDir}
+const dj=async(...a)=>T.path.join(await deskGetDir(),...a);
+async function deskEnsure(){await T.fs.mkdir(await dj("Copies"),{recursive:true})}
+const deskShow=async()=>{const d=await deskGetDir();const def=await deskDefault();return d===def?"Documents › "+DSUB:d};
 async function deskSave(name,data){
-  try{await deskEnsure();const path=DDIR+"/"+name;
-    if(typeof data==="string")await T.fs.writeTextFile(path,data,dOpt());
-    else{const buf=data instanceof Blob?new Uint8Array(await data.arrayBuffer()):data instanceof ArrayBuffer?new Uint8Array(data):data;await T.fs.writeFile(path,buf,dOpt())}
-    toast("Enregistré : Documents › Heures intermittence › "+name);return"ok"}
-  catch(e){toast("Enregistrement impossible dans Documents › Heures intermittence");return"fail"}}
+  try{await deskEnsure();const path=await dj(name);
+    if(typeof data==="string")await T.fs.writeTextFile(path,data);
+    else{const buf=data instanceof Blob?new Uint8Array(await data.arrayBuffer()):data instanceof ArrayBuffer?new Uint8Array(data):data;await T.fs.writeFile(path,buf)}
+    toast("Enregistré : "+(await deskShow())+" › "+name);return"ok"}
+  catch(e){toast("Enregistrement impossible dans le dossier choisi (Réglages › Données)");return"fail"}}
 async function deskWrite(){if(!DESK||st.sample)return;
-  try{await deskEnsure();const data=backup();await T.fs.writeTextFile(DDIR+"/"+DFILE,data,dOpt());
-    const day=DDIR+"/Copies/sauvegarde-"+TODAY+".json";await T.fs.writeTextFile(day,data,dOpt());
-    try{const l=(await T.fs.readDir(DDIR+"/Copies",dOpt())).map(e=>e.name).filter(n=>/^sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
-      for(const n of l.slice(0,Math.max(0,l.length-DKEEP)))await T.fs.remove(DDIR+"/Copies/"+n,dOpt())}catch(e){}
+  try{await deskEnsure();const data=backup();await T.fs.writeTextFile(await dj(DFILE),data);
+    await T.fs.writeTextFile(await dj("Copies","sauvegarde-"+TODAY+".json"),data);
+    try{const l=(await T.fs.readDir(await dj("Copies"))).map(e=>e.name).filter(n=>/^sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+      for(const n of l.slice(0,Math.max(0,l.length-DKEEP)))await T.fs.remove(await dj("Copies",n))}catch(e){}
     deskAt=Date.now();deskErr=false;st.lastBackup=deskAt;st.backupSig=dataSig();save();markSave();renderMsgs()}
   catch(e){deskErr=true}renderDesk()}
 function deskSched(){if(!DESK)return;clearTimeout(deskT);deskT=setTimeout(deskWrite,700)}
-function renderDesk(){if(!DESK)return;$("deskInfo").innerHTML=deskErr?"<b>Enregistrement impossible.</b> Dossier Documents accessible ?":deskAt?`Dernier enregistrement : ${new Date(deskAt).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"Enregistrement à la prochaine modification."}
-async function deskOpenDir(){try{await deskEnsure();const base=await T.path.documentDir();await T.opener.openPath(await T.path.join(base,DDIR))}catch(e){toast("Dossier : Documents › Heures intermittence")}}
+async function renderDesk(){if(!DESK)return;const show=await deskShow();
+  $("deskPath").textContent=show;
+  $("deskInfo").innerHTML=deskErr?"<b>Enregistrement impossible.</b> Dossier accessible ? (clé USB retirée, dossier supprimé…)":deskAt?`Dernier enregistrement : ${new Date(deskAt).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"Enregistrement à la prochaine modification."}
+async function deskOpenDir(){try{await deskEnsure();await T.opener.openPath(await deskGetDir())}catch(e){toast("Dossier : "+(await deskShow()))}}
+async function deskChooseDir(){let picked=null;
+  try{picked=await T.dialog.open({directory:true,multiple:false,defaultPath:await deskGetDir(),title:"Dossier de sauvegarde"})}catch(e){toast("Choix du dossier impossible");return}
+  if(!picked)return;picked=Array.isArray(picked)?picked[0]:picked;
+  const target=/[\\/]Heures intermittence$/i.test(picked)?picked:await T.path.join(picked,DSUB);
+  const exists=await T.fs.exists(await T.path.join(target,DFILE)).catch(()=>false);
+  deskDir=target;try{localStorage.setItem(DKEY,target)}catch(e){}
+  if(exists){const take=await ask("Sauvegarde déjà présente",`<p>Ce dossier contient déjà un fichier de sauvegarde.</p><p><b>Reprendre ce fichier</b> : données actuelles remplacées.<br><b>Garder les données actuelles</b> : le fichier du dossier est remplacé (une copie datée reste dans Copies).</p>`,"Reprendre ce fichier","Garder les données actuelles");
+    if(take){try{restore(await T.fs.readTextFile(await T.path.join(target,DFILE)))}catch(e){toast("Fichier illisible")}}}
+  await deskWrite();toast("Dossier de sauvegarde : "+(await deskShow()));renderDesk()}
+async function deskResetDir(){try{localStorage.removeItem(DKEY)}catch(e){}deskDir=null;await deskWrite();toast("Dossier par défaut : Documents › "+DSUB);renderDesk()}
 /* barème et soutien : en logiciel, lus en ligne sur le dépôt GitHub de l'appli (build-info.json écrit à la fabrication) */
 let remoteBase=null;
 async function remoteUrl(name){if(!DESK)return name;
@@ -878,11 +1043,13 @@ if(DESK){
   document.body.classList.add("desk");
   for(const id of ["installBar","privBar","restoreBar"]){const e=$(id);if(e)e.hidden=true}
   $("bDeskOpen").addEventListener("click",deskOpenDir);
+  $("bDeskDir").addEventListener("click",deskChooseDir);
+  $("bDeskReset").addEventListener("click",deskResetDir);
   /* liens externes (ressources, courriel) : navigateur ou messagerie de l'ordinateur */
   document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;const h=a.getAttribute("href")||"";
     if(/^(https?:|mailto:|tel:)/i.test(h)){e.preventDefault();T.opener.openUrl(h).catch(()=>toast("Lien impossible à ouvrir"))}},true);
   /* reprise automatique : logiciel vide mais fichier présent (réinstallation, nouvel ordinateur avec le dossier) */
-  (async()=>{try{if((!st.items.length||st.sample)&&await T.fs.exists(DDIR+"/"+DFILE,dOpt())){const txt=await T.fs.readTextFile(DDIR+"/"+DFILE,dOpt());restore(txt);toast("Données reprises depuis Documents › Heures intermittence")}else if(st.items.length&&!st.sample)deskWrite()}catch(e){}renderDesk()})();
+  (async()=>{try{if((!st.items.length||st.sample)&&await T.fs.exists(await dj(DFILE))){restore(await T.fs.readTextFile(await dj(DFILE)));toast("Données reprises depuis "+(await deskShow()))}else if(st.items.length&&!st.sample)deskWrite()}catch(e){}renderDesk()})();
   setTimeout(deskUpdate,4000);
 }
 
