@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Heures intermittence">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Heures intermittence</title>
 <style>
 @font-face{font-family:Fraunces;font-weight:600;font-display:swap;src:url(fraunces-600.woff2) format("woff2")}
@@ -240,6 +241,11 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
 
   <form class="add card" id="addForm" hidden style="margin-bottom:14px">
     <h3 style="grid-column:1/-1;margin:0">Contrat</h3>
+    <div class="row" style="grid-column:1/-1;gap:8px;align-items:flex-end">
+      <label class="f" style="flex:1;min-width:200px">Pré-réglage<select id="fPreset"><option value="">Aucun</option></select></label>
+      <button type="button" id="fPresetSave">Enregistrer comme pré-réglage</button>
+      <button type="button" id="fPresetDel" hidden>Supprimer ce pré-réglage</button>
+    </div>
     <label class="f">Date (ou fin de contrat)<input type="date" id="fDate" required></label>
     <label class="f">Nature
       <select id="fType">
@@ -260,7 +266,12 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
     <label class="f wk">Heures<input type="number" id="fHeu" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
     <label class="f wk">Nombre total d'heures (calculé)<input type="text" id="fTot" readonly tabindex="-1" placeholder="0 h" style="background:var(--lil2)"></label>
     <label class="f" id="qtyWrap" hidden><span id="qLabel">Nombre de jours</span><input type="number" id="fQty" min="0" step="0.5" inputmode="decimal"></label>
-    <label class="f areOnly">Salaire brut total du contrat (€)<input type="number" id="fSal" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f areOnly sl">Saisie du salaire<select id="fSalMode"><option value="brut">Brut total</option><option value="net">Net total</option><option value="tarifB">Tarifs bruts (cachet, service, heure)</option><option value="tarifN">Tarifs nets (cachet, service, heure)</option></select></label>
+    <label class="f areOnly sl" id="wSalIn" hidden><span id="lSalIn">Salaire net total (€)</span><input type="number" id="fSalIn" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f areOnly sl wr" hidden><span class="lr">Montant par cachet (€)</span><input type="number" id="fRC" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f areOnly sl wr" hidden><span class="lr">Montant par service (€)</span><input type="number" id="fRS" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f areOnly sl wr" hidden><span class="lr">Taux horaire (€)</span><input type="number" id="fRH" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="f areOnly"><span id="lSal">Salaire brut total du contrat (€)</span><input type="number" id="fSal" min="0" step="0.01" inputmode="decimal"></label>
     <label class="f">Employeur / projet<input type="text" id="fEmp" maxlength="80"></label>
     <div class="row" style="grid-column:1/-1">
       <label class="switch"><input type="checkbox" id="fInc"> Incertain</label>
@@ -343,6 +354,7 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
   <h2 style="margin-top:32px">Règles, en bref</h2>
   <p class="note">Résumés simplifiés. Seuls les textes officiels et France Travail font foi.</p>
   <div id="fiches"></div>
+  <p class="note" style="margin-top:28px">Heures intermittence · code sous licence libre <b>AGPL-3.0</b> (réutilisation possible, versions modifiées publiées sous la même licence, sous un autre nom). Simulateur fourni sans garantie.</p>
   <div class="row" style="margin-top:22px"><button type="button" id="supportBtn2">Soutenir le projet</button></div>
 </div></section>
 
@@ -355,6 +367,10 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
     <label class="f areOnly">Annexe pour l'estimation<select id="pAnn"><option value="auto">Automatique (annexe la plus utilisée)</option><option value="10">Annexe 10 — artiste</option><option value="8">Annexe 8 — technique</option></select></label>
     <div class="f" style="grid-column:1/-1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">Métier habituel<div class="pick"><input id="pMet" placeholder="Taper ou choisir un métier" autocomplete="off" maxlength="120"><button type="button" class="pk" aria-label="Voir toute la liste des métiers">▾</button><div class="pl" hidden></div></div><span id="pMetRes" class="note" style="margin-top:4px"></span></div>
     <label class="f">Durée d'un service par défaut (h)<input type="number" id="pHps" min="0" step="0.5"></label>
+    <label class="f areOnly">Taux net / brut des salaires (%)<input type="number" id="pNetRate" min="50" max="100" step="0.1" inputmode="decimal"></label>
+    <details class="areOnly" style="grid-column:1/-1"><summary>Calculer le taux depuis une fiche de paie</summary>
+      <div class="row" style="gap:10px;margin-top:8px;align-items:flex-end"><label class="f">Salaire brut (€)<input type="number" id="pfB" min="0" step="0.01" inputmode="decimal"></label><label class="f">Net avant impôt (€)<input type="number" id="pfN" min="0" step="0.01" inputmode="decimal"></label><button type="button" id="pfGo">Appliquer</button></div>
+      <p class="note">Sert à convertir un salaire net saisi dans un contrat en brut (le calcul des droits utilise le brut). Valeur par défaut 78 % : indicative, à remplacer par celle d'une fiche de paie. Le taux varie selon le statut (cadre ou non) et l'abattement pour frais professionnels des artistes.</p></details>
     <label class="switch" style="grid-column:1/-1"><input type="checkbox" id="p50"> Plafond d'heures d'enseignement : 120 h (50 ans ou +)</label>
   </form>
 
@@ -403,9 +419,10 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
     <div class="webOnly"><p style="margin-top:0">Les données sont enregistrées <b>uniquement dans ce navigateur, sur cet appareil</b>. Rien n'est envoyé sur internet.</p>
     <p class="calm" style="margin:10px 0"><b>Vider le navigateur (cookies, données de sites) supprime les données.</b> Sauvegarde en fichier recommandée.</p></div>
     <div class="deskOnly"><p style="margin-top:0">Enregistrement automatique à chaque modification, sur cet ordinateur uniquement. Rien n'est envoyé sur internet.</p>
-    <p style="margin:6px 0">Dossier : <b>Documents › Heures intermittence</b><br>Fichier : <b>sauvegarde-heures-intermittence.json</b> · copies datées : sous-dossier <b>Copies</b> (10 dernières).</p>
+    <p style="margin:6px 0">Dossier : <b id="deskPath">Documents › Heures intermittence</b><br>Fichier : <b>sauvegarde-heures-intermittence.json</b> · copies datées : sous-dossier <b>Copies</b> (10 dernières).</p>
     <p id="deskInfo" style="margin:6px 0"></p>
-    <div class="row"><button type="button" class="main" id="bDeskOpen">Ouvrir le dossier</button></div>
+    <div class="row"><button type="button" class="main" id="bDeskOpen">Ouvrir le dossier</button><button type="button" id="bDeskDir">Changer de dossier…</button><button type="button" id="bDeskReset">Dossier par défaut</button></div>
+    <p class="note">Dossier au choix : Documents, Bureau, clé USB, dossier OneDrive ou Google Drive (deuxième copie automatique). Un sous-dossier « Heures intermittence » y est créé.</p>
     <p class="note dt">Exports (Excel, Word, sauvegarde) : enregistrés dans le même dossier. Deuxième copie automatique possible : sauvegarde du dossier Documents par OneDrive, Google Drive ou Dropbox.</p></div>
     <h3 style="margin-top:16px" class="webOnly">Sauvegarde rapide</h3>
     <p id="snapInfo" class="webOnly" style="margin:6px 0"></p>
@@ -448,6 +465,31 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
     </details>
   </div>
 
+  <h2 style="margin-top:28px" id="monfichier">Mon fichier personnel</h2>
+  <div class="card">
+    <p style="margin-top:0">Tableau tenu depuis longtemps (Excel, LibreOffice, CSV) : import tel quel, puis export <b>sur le même modèle</b>.</p>
+    <details open><summary>Mode d'emploi</summary>
+      <ol style="margin:8px 0;padding-left:20px;line-height:1.55">
+        <li><b>Formats acceptés</b> : Excel (.xlsx, .xls), LibreOffice (.ods), CSV. Une ligne par contrat, une ligne de titres de colonnes.</li>
+        <li><b>Colonnes reconnues automatiquement</b> d'après leurs titres : date, employeur, métier, annexe, cachets, services, heures (ou total d'heures), salaire brut ou net. Correspondance à vérifier et modifiable avant l'import.</li>
+        <li><b>Lignes ignorées</b> : sans date, ou sans heures ni salaire (titres, totaux, lignes vides).</li>
+        <li><b>Fichier d'origine jamais modifié.</b> L'export crée une copie : mêmes feuilles, mêmes colonnes, même ordre ; colonnes non reconnues (notes, factures…) conservées telles quelles. Modifications faites dans l'appli reportées sur leur ligne, nouveaux contrats ajoutés à la fin, contrats supprimés retirés.</li>
+        <li><b>Partie séparée</b> : feuille « Heures intermittence » ajoutée (total d'heures, période, estimation), sans toucher aux feuilles existantes.</li>
+        <li><b>Mise en forme</b> (couleurs, largeurs, formules des autres colonnes) conservée pour les fichiers .xlsx. Fichiers .xls et .ods : contenu conservé, mise en forme simplifiée. CSV : même séparateur et même format de date, sans partie séparée.</li>
+        <li><b>Totaux en formules</b> (somme d'une colonne) : plage à vérifier si des lignes ont été ajoutées.</li>
+      </ol></details>
+    <label class="f" style="margin-top:8px">Choisir le fichier<input type="file" id="impFile" accept=".xlsx,.xls,.ods,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet,text/csv"></label>
+    <div id="impBox" hidden style="margin-top:10px">
+      <div class="row" style="gap:10px;align-items:flex-end"><label class="f">Feuille<select id="impSheet"></select></label><label class="f">Ligne des titres<input type="number" id="impHead" min="1" step="1" inputmode="numeric" style="width:90px"></label></div>
+      <div id="impMap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-top:10px"></div>
+      <p id="impSum" style="margin:10px 0 6px"></p>
+      <div style="overflow:auto;max-height:260px"><table class="tbl" id="impPrev"></table></div>
+      <div class="row" style="margin-top:10px"><label class="switch"><input type="checkbox" id="impReplace"> Remplacer les saisies actuelles</label><span style="flex:1"></span><button type="button" id="impCancel">Annuler</button><button type="button" class="main" id="impGo">Importer</button></div>
+    </div>
+    <p id="impInfo" style="margin:10px 0 6px"></p>
+    <div class="row"><button type="button" class="main" id="impExport" hidden>Exporter sur le modèle de mon fichier</button><button type="button" id="impForget" hidden>Oublier ce modèle</button></div>
+  </div>
+
   <h2 style="margin-top:28px" id="effacer">Effacer les données</h2>
   <div class="card">
     <p style="margin-top:0">Supprime de cet appareil : saisies, note, réglages, sauvegarde interne. Double confirmation.</p>
@@ -480,7 +522,7 @@ dialog ul{padding-left:18px}dialog li{margin:6px 0}
   <ul>
     <li><b>Simulateur.</b> Montants estimés, sans valeur de décision. Seule la notification de droits de France Travail fait foi.</li>
     <li><b>Barème au <span id="wDate"></span>.</b> Mis à jour régulièrement ; erreur possible. En cas de doute : espace France Travail.</li>
-    <li class="deskOnly"><b>Données stockées sur cet ordinateur uniquement.</b> Aucun envoi. Enregistrement automatique à chaque modification dans <b>Documents › Heures intermittence</b>, avec 10 copies datées. Dossier à inclure dans la sauvegarde de l'ordinateur (OneDrive, disque externe…) : protection en cas de panne, de vol ou de changement d'ordinateur. Ordinateur partagé : session Windows personnelle recommandée.</li>
+    <li class="deskOnly"><b>Données stockées sur cet ordinateur uniquement.</b> Aucun envoi. Enregistrement automatique à chaque modification dans un dossier au choix (par défaut <b>Documents › Heures intermittence</b>), avec 10 copies datées. Dossier à inclure dans la sauvegarde de l'ordinateur (OneDrive, disque externe…) : protection en cas de panne, de vol ou de changement d'ordinateur. Ordinateur partagé : session Windows personnelle recommandée.</li>
     <li class="webOnly"><b>Données stockées sur cet appareil uniquement.</b> Aucun envoi. <b>Perte définitive</b> en cas de :
       <ul style="margin-top:4px">
         <li><b>effacement des « cookies et données de sites »</b> (ou « données de navigation ») du navigateur ; selon le navigateur, effacer l'historique peut suffire ;</li>

@@ -1,10 +1,12 @@
 # Heures intermittence — logiciel Windows
 
+Code sous licence AGPL-3.0 (fichier LICENSE). Versions modifiées : même licence, autre nom.
+
 Ce dossier contient tout le nécessaire pour fabriquer le logiciel Windows sur GitHub, gratuitement.
 
 - `appli/` : l'appli elle-même (la même que la version web).
 - `src-tauri/` : l'« enveloppe » qui en fait un logiciel Windows (enregistrement automatique dans
-  Documents › Heures intermittence, mises à jour automatiques).
+  un dossier au choix, Documents › Heures intermittence par défaut ; mises à jour automatiques).
 - `.github/workflows/publier.yml` : la fabrication automatique sur GitHub.
 
 ## Première mise en place (une seule fois, environ 30 minutes)
@@ -50,3 +52,15 @@ pas besoin de nouvelle version du logiciel.
 Garder `cle-mise-a-jour.txt` en lieu sûr (gestionnaire de mots de passe, clé USB) et **ne jamais
 la déposer dans le dépôt**. Sans elle, les mises à jour automatiques ne peuvent plus être publiées
 (il faudrait réinstaller le logiciel à la main sur chaque ordinateur).
+
+## Licence
+
+Copyright 2026, Heures intermittence, licensed under the EUPL-1.2
+(licence publique de l'Union européenne, fichier `LICENSE` ; version officielle française
+sur le site Interoperable Europe de la Commission européenne, de même valeur juridique).
+
+Le nom « Heures intermittence » n'est pas couvert par la licence : toute version modifiée
+diffusée doit porter un autre nom.
+
+Bibliothèques et polices incluses : SheetJS (Apache 2.0), JSZip (MIT), polices Inter et
+Fraunces (SIL Open Font License 1.1).
